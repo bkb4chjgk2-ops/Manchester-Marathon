@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>Manchester Marathon 2027</title>
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2563eb">
+<meta name="application-name" content="Marathon">
+<meta name="description" content="Manchester Marathon 2027 training tracker — runs, plan, stats and race-day countdown.">
+
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marathon">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f8fd;
+  --bg-grad:linear-gradient(180deg,#dbeafe 0%,#bfdbfe 8%,#dbeafe 18%,#f4f8fd 38%,#f4f8fd 100%);
+  --surface:#ffffff;
+  --surface2:#eff6ff;
+  --surface3:#dbeafe;
+  --primary:#2563eb;
+  --primary-2:#3b82f6;
+  --primary-glow:rgba(37,99,235,.18);
+  --accent:#d97706;
+  --accent-glow:rgba(217,119,6,.2);
+  --success:#059669;
+  --success-glow:rgba(5,150,105,.18);
+  --purple:#7c3aed;
+  --cyan:#0891b2;
+  --pink:#db2777;
+  --danger:#dc2626;
+  --text:#1e1b4b;
+  --text-soft:#475569;
+  --muted:#64748b;
+  --border:#dbe5f1;
+  --border-strong:#c2d3eb;
+  --shadow-sm:0 1px 3px rgba(30,27,75,.04),0 1px 2px rgba(30,27,75,.06);
+  --shadow:0 4px 16px rgba(30,27,75,.06),0 2px 4px rgba(30,27,75,.04);
+  --shadow-lg:0 12px 28px rgba(30,27,75,.08),0 4px 12px rgba(30,27,75,.06);
+  --radius:16px;
+  --radius-sm:10px;
+}
+html,body{background:var(--bg);background-image:var(--bg-grad);background-attachment:fixed;background-repeat:no-repeat}
+body{font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;color:var(--text);min-height:100vh;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+/* Header */
+header{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);padding:13px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{font-size:1.4rem;filter:drop-shadow(0 0 8px var(--primary-glow))}
+.logo-text{font-size:1rem;font-weight:700;letter-spacing:-0.01em}
+.logo-sub{font-size:0.68rem;color:var(--muted);margin-top:1px;font-weight:500}
+.header-right{display:flex;align-items:center;gap:10px}
+.icon-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);width:36px;height:36px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.95rem;transition:all .2s;box-shadow:var(--shadow-sm)}
+.icon-btn:hover{background:var(--surface2);color:var(--text);transform:translateY(-1px);box-shadow:var(--shadow)}
+
+/* Nav */
+nav{display:flex;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--border);position:sticky;top:62px;z-index:99}
+nav button{flex:1;padding:13px 8px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-size:0.83rem;font-weight:600;cursor:pointer;transition:all .2s;position:relative;letter-spacing:0.01em}
+nav button.active{color:var(--primary)}
+nav button.active::after{content:'';position:absolute;bottom:-1px;left:25%;right:25%;height:2px;background:linear-gradient(90deg,var(--primary),var(--cyan));border-radius:2px;box-shadow:0 0 12px var(--primary-glow)}
+nav button:hover:not(.active){color:var(--text)}
+
+/* Layout */
+main{max-width:880px;margin:0 auto;padding:18px 14px 80px}
+section{display:none;animation:fadeIn .3s ease}
+section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Hero countdown */
+.hero{background:linear-gradient(135deg,#eff6ff 0%,#dbeafe 40%,#bfdbfe 100%);border:1px solid var(--border-strong);border-radius:var(--radius);padding:22px 22px 100px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:var(--shadow-lg)}
+.hero::before{content:'';position:absolute;top:-30%;right:-10%;width:260px;height:260px;background:radial-gradient(circle,rgba(37,99,235,.2),transparent 65%);pointer-events:none;animation:heroGlow 8s ease-in-out infinite alternate}
+.hero::after{content:'';position:absolute;top:8%;left:8%;width:80px;height:80px;background:radial-gradient(circle,rgba(252,211,77,.55),transparent 70%);pointer-events:none}
+@keyframes heroGlow{0%{opacity:.7;transform:scale(1)}100%{opacity:1;transform:scale(1.1)}}
+.hero-skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:130px;pointer-events:none;display:block;z-index:1;background-image:url('skyline.jpg');background-size:cover;background-position:center 65%;-webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.55) 30%,#000 70%);mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.55) 30%,#000 70%);opacity:.92;animation:citySway 8s ease-in-out infinite}
+@keyframes citySway{0%,100%{transform:translateY(0) scale(1.005)}50%{transform:translateY(-3px) scale(1.012)}}
+.hero > *:not(.hero-skyline){position:relative;z-index:2}
+.hero-title{font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.14em;color:#1e3a8a;margin-bottom:8px}
+.hero-event{font-size:1.15rem;font-weight:800;margin-bottom:4px;color:var(--text);letter-spacing:-0.02em}
+.hero-date{font-size:0.8rem;color:var(--text-soft);margin-bottom:14px;font-weight:500}
+.countdown-row{display:flex;gap:10px;flex-wrap:wrap;position:relative;z-index:2}
+.cd-box{flex:1;min-width:60px;background:rgba(255,255,255,.85);border:1px solid rgba(37,99,235,.18);border-radius:12px;padding:10px 8px;text-align:center;backdrop-filter:blur(6px);box-shadow:0 2px 8px rgba(30,58,138,.1)}
+.cd-num{font-size:1.7rem;font-weight:800;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.cd-label{font-size:0.62rem;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:0.08em;margin-top:5px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;transition:transform .35s cubic-bezier(.2,.7,.3,1),box-shadow .35s cubic-bezier(.2,.7,.3,1),border-color .25s;box-shadow:var(--shadow-sm);position:relative}
+.card:hover{transform:translateY(-3px);border-color:rgba(37,99,235,.3);box-shadow:0 18px 40px rgba(37,99,235,.13),0 6px 14px rgba(37,99,235,.07)}
+.goal-card:hover{border-color:rgba(217,119,6,.4);box-shadow:0 18px 40px rgba(217,119,6,.17),0 6px 14px rgba(217,119,6,.11)}
+.weather-card:hover{border-color:rgba(14,165,233,.4);box-shadow:0 18px 40px rgba(14,165,233,.15),0 6px 14px rgba(14,165,233,.09)}
+.card:hover{box-shadow:var(--shadow);border-color:var(--border-strong)}
+.card-label{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.card h2{font-size:1rem;font-weight:700;margin-bottom:14px;letter-spacing:-0.01em}
+
+/* Stat grid */
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:480px){.stats-grid{grid-template-columns:repeat(2,1fr)}}
+.stat-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px;text-align:center;transition:all .25s;cursor:default;box-shadow:var(--shadow-sm)}
+.stat-box:hover{transform:translateY(-3px);border-color:var(--primary);box-shadow:0 8px 24px var(--primary-glow)}
+.stat-val{font-size:1.65rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat-label{font-size:0.68rem;color:var(--muted);margin-top:5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+
+/* Phase banner */
+.phase-banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:flex;align-items:center;gap:14px;border:1px solid var(--border);position:relative;overflow:hidden}
+.phase-banner::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.phase-banner.base{background:linear-gradient(90deg,rgba(255,94,58,.1),var(--surface))}
+.phase-banner.base::before{background:var(--primary)}
+.phase-banner.build,.phase-banner.peak{background:linear-gradient(90deg,rgba(192,132,252,.1),var(--surface))}
+.phase-banner.build::before,.phase-banner.peak::before{background:var(--purple)}
+.phase-banner.recovery{background:linear-gradient(90deg,rgba(6,214,160,.1),var(--surface))}
+.phase-banner.recovery::before{background:var(--success)}
+.phase-banner.taper{background:linear-gradient(90deg,rgba(103,232,249,.1),var(--surface))}
+.phase-banner.taper::before{background:var(--cyan)}
+.phase-banner.race{background:linear-gradient(90deg,rgba(255,209,102,.12),var(--surface))}
+.phase-banner.race::before{background:var(--accent)}
+.phase-icon{font-size:1.8rem;filter:drop-shadow(0 0 8px rgba(255,255,255,.15))}
+.phase-text h3{font-size:0.95rem;font-weight:700;letter-spacing:-0.01em}
+.phase-text p{font-size:0.78rem;color:var(--muted);margin-top:2px}
+
+/* This week progress (ring + days) */
+.week-section{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-bottom:14px}
+@media(max-width:480px){.week-section{grid-template-columns:1fr}}
+.ring-wrap{position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;justify-self:center}
+.ring-wrap svg{transform:rotate(-90deg);width:120px;height:120px}
+.ring-bg{fill:none;stroke:var(--surface3);stroke-width:10}
+.ring-fg{fill:none;stroke:url(#ringGrad);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 2px 8px var(--primary-glow))}
+.ring-text{position:absolute;text-align:center}
+.ring-pct{font-size:1.55rem;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--primary) 0%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ring-sub{font-size:0.7rem;color:var(--muted);margin-top:3px;font-weight:600}
+.week-summary{}
+.week-numbers{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
+.week-logged-num{font-size:1.4rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+.week-target-num{font-size:0.85rem;color:var(--muted);font-weight:600}
+.week-status{font-size:0.78rem;color:var(--muted);margin-bottom:4px}
+.week-phase-pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;background:rgba(255,94,58,.14);color:var(--primary);border:1px solid rgba(255,94,58,.25)}
+
+/* Day grid */
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+@media(max-width:400px){.day-grid{grid-template-columns:repeat(4,1fr)}}
+.day-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;padding:9px 4px;text-align:center;cursor:pointer;transition:all .2s;position:relative;user-select:none}
+.day-box:hover{border-color:var(--primary);transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.day-box.today{border-color:var(--primary);background:linear-gradient(135deg,#eff6ff,var(--surface2));box-shadow:0 0 0 1px var(--primary-glow)}
+.day-box.rest{opacity:.55}
+.day-box.completed{background:linear-gradient(135deg,#d1fae5,#a7f3d0);border-color:var(--success);box-shadow:0 0 14px var(--success-glow)}
+.day-box.completed::after{content:'✓';position:absolute;top:3px;right:5px;color:var(--success);font-size:0.7rem;font-weight:800}
+.day-name{font-size:0.62rem;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:0.05em}
+.day-km{font-size:0.92rem;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+.day-rest-text{font-size:0.62rem;color:var(--muted);margin-top:3px}
+.day-type{font-size:0.58rem;color:var(--muted);margin-top:1px;text-transform:uppercase;letter-spacing:0.04em;font-weight:600}
+
+/* Weather card */
+.weather-card{background:linear-gradient(135deg,#e0f2fe 0%,#ffffff 50%,#bae6fd 100%);border:1px solid #bae6fd;overflow:hidden}
+.weather-card::after{content:'';position:absolute;top:-30%;right:-10%;width:160px;height:160px;background:radial-gradient(circle,rgba(14,165,233,.18),transparent 65%);pointer-events:none}
+.weather-content{display:flex;align-items:center;gap:14px;padding:4px 0;position:relative;z-index:1}
+.weather-emoji{font-size:2.8rem;line-height:1;filter:drop-shadow(0 4px 12px rgba(14,165,233,.35));animation:weatherBob 3.5s ease-in-out infinite}
+@keyframes weatherBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(3deg)}}
+.weather-main{flex:1;min-width:0}
+.weather-temp{font-size:1.65rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;background:linear-gradient(135deg,#0369a1 0%,#0891b2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.weather-temp span{color:var(--muted);font-size:1rem;-webkit-text-fill-color:var(--muted);background:none}
+.weather-desc{font-size:0.82rem;color:var(--text-soft);margin-top:3px;font-weight:600}
+.weather-extras{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
+.weather-pill{font-size:0.64rem;font-weight:800;background:rgba(14,165,233,.13);color:#0369a1;padding:3px 8px;border-radius:6px;text-transform:uppercase;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.weather-loading{color:var(--muted);font-size:0.82rem;padding:8px 0}
+
+/* Goal pace card */
+.goal-card{background:linear-gradient(135deg,#fef3c7 0%,#ffffff 50%,#fed7aa 100%);border:1px solid #fde68a}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.goal-stat-label{font-size:0.66rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:3px}
+.goal-stat-val{font-size:1.4rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1}
+.goal-stat-sub{font-size:0.7rem;color:var(--muted);margin-top:2px}
+.goal-edit-link{color:var(--accent);font-size:0.72rem;cursor:pointer;font-weight:600;text-decoration:none}
+.goal-edit-link:hover{text-decoration:underline}
+.goal-empty{text-align:center;padding:8px 0}
+.goal-empty p{color:var(--muted);font-size:0.85rem;margin-bottom:10px}
+
+/* Achievements */
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+.ach-item{aspect-ratio:1;background:var(--surface2);border:1px solid var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px;cursor:default;transition:all .25s;position:relative}
+.ach-item.unlocked{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:var(--accent);box-shadow:0 4px 14px var(--accent-glow)}
+.ach-item.unlocked:hover{transform:translateY(-2px) scale(1.04)}
+.ach-item.locked{opacity:.3;filter:grayscale(.8)}
+.ach-icon{font-size:1.7rem;margin-bottom:3px;filter:drop-shadow(0 0 6px rgba(255,209,102,.4))}
+.ach-item.locked .ach-icon{filter:none}
+.ach-name{font-size:0.62rem;font-weight:700;text-align:center;line-height:1.2;color:var(--text)}
+.ach-item.locked .ach-name{color:var(--muted)}
+
+/* PR card */
+.pr-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pr-item{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px;transition:all .2s}
+.pr-item:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+.pr-label{font-size:0.65rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:3px}
+.pr-val{font-size:1.15rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;line-height:1.1}
+.pr-sub{font-size:0.7rem;color:var(--muted);margin-top:3px}
+
+/* Plan list */
+.plan-scroll{max-height:70vh;overflow-y:auto;padding-right:4px}
+.plan-scroll::-webkit-scrollbar{width:6px}
+.plan-scroll::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+.plan-scroll::-webkit-scrollbar-thumb:hover{background:var(--primary)}
+.phase-group-header{font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:14px 0 6px;border-top:1px solid var(--border)}
+.phase-group-header:first-child{border-top:none;padding-top:0}
+.week-row{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all .2s}
+.week-row:last-child{border-bottom:none}
+.week-row:hover{background:rgba(255,255,255,.025)}
+.week-row.current{background:linear-gradient(90deg,#eff6ff,#ffffff);margin:0 -16px;padding:11px 16px 11px 22px;border-radius:12px 12px 0 0;border-bottom:none;border:1px solid var(--primary);border-bottom:none;box-shadow:0 4px 14px var(--primary-glow);position:relative;overflow:hidden}
+.week-row.current::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--primary);border-radius:0 4px 4px 0;box-shadow:0 0 14px var(--primary)}
+.week-row.current.phase-build::before,.week-row.current.phase-peak::before{background:var(--purple);box-shadow:0 0 14px var(--purple)}
+.week-row.current.phase-peak::before{background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.week-row.current.phase-recovery::before{background:var(--success);box-shadow:0 0 14px var(--success)}
+.week-row.current.phase-taper::before{background:var(--cyan);box-shadow:0 0 14px var(--cyan)}
+.week-row.current.phase-race::before{background:var(--danger);box-shadow:0 0 14px var(--danger)}
+.now-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px;position:relative;animation:nowPulse 1.6s ease-in-out infinite}
+.now-dot::after{content:'';position:absolute;inset:-3px;border-radius:50%;background:currentColor;opacity:.35;animation:nowRing 1.6s ease-out infinite}
+@keyframes nowPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes nowRing{0%{transform:scale(.6);opacity:.45}100%{transform:scale(2.2);opacity:0}}
+.week-row.expanded{background:#f1f7ff;margin:0 -16px;padding:11px 16px;border-radius:12px 12px 0 0;border-bottom:none}
+.week-row.past .week-num-col{color:var(--success)}
+.week-num-col{font-size:0.72rem;font-weight:700;color:var(--muted);text-align:center}
+.week-info{min-width:0}
+.week-phase-tag{font-size:0.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.week-phase-tag.base{color:var(--primary)}
+.week-phase-tag.build{color:var(--purple)}
+.week-phase-tag.peak{color:var(--accent)}
+.week-phase-tag.recovery{color:var(--success)}
+.week-phase-tag.taper{color:var(--cyan)}
+.week-phase-tag.race{color:var(--danger)}
+.week-dates-text{font-size:0.74rem;color:var(--muted)}
+.week-long-text{font-size:0.72rem;color:var(--muted);margin-top:1px}
+.week-total-km{font-weight:800;font-size:1.05rem;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.week-total-km span{font-size:0.66rem;color:var(--muted);font-weight:500}
+.week-chevron{font-size:0.65rem;color:var(--muted);margin-left:6px;transition:transform .25s;display:inline-block}
+.week-row.expanded .week-chevron{transform:rotate(180deg);color:var(--primary)}
+.week-detail{display:none;background:#f5faff;border:1px solid var(--primary);border-top:none;border-radius:0 0 12px 12px;margin:0 -16px;padding:4px 16px 14px;margin-bottom:11px;animation:slideDown .25s ease}
+.week-detail.open{display:block}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.wday-row{display:grid;grid-template-columns:38px 78px 1fr;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid var(--border)}
+.wday-row:last-child{border-bottom:none}
+.wday-name{font-size:0.74rem;font-weight:700;color:var(--muted);padding-top:3px}
+.wday-tag{display:inline-block;padding:2px 8px;border-radius:5px;font-size:0.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+.wday-tag.rest{background:rgba(148,163,184,.12);color:var(--muted)}
+.wday-tag.easy{background:rgba(6,214,160,.18);color:var(--success)}
+.wday-tag.tempo{background:rgba(192,132,252,.18);color:var(--purple)}
+.wday-tag.interval{background:rgba(255,209,102,.18);color:var(--accent)}
+.wday-tag.medium{background:rgba(103,232,249,.18);color:var(--cyan)}
+.wday-tag.long{background:rgba(255,94,58,.18);color:var(--primary)}
+.wday-tag.race{background:rgba(255,85,119,.18);color:var(--danger)}
+.wday-desc{font-size:0.84rem;font-weight:700;color:var(--text);margin-bottom:3px}
+.wday-detail-text{font-size:0.76rem;color:var(--muted);line-height:1.55}
+
+/* Run list */
+.run-item{display:flex;justify-content:space-between;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--border);gap:10px}
+.run-item:last-child{border-bottom:none}
+.run-date-text{font-size:0.74rem;color:var(--muted);font-weight:600}
+.run-dist-text{font-size:1.1rem;font-weight:800;color:var(--primary);font-variant-numeric:tabular-nums}
+.run-dist-text span{font-size:0.66rem;font-weight:500;color:var(--muted)}
+.run-meta-text{font-size:0.74rem;color:var(--muted);margin-top:1px}
+.run-notes-text{font-size:0.78rem;color:var(--text-soft);font-style:italic;margin-top:4px;border-left:3px solid var(--surface3);padding-left:10px}
+.run-badge{display:inline-block;padding:1px 7px;border-radius:5px;font-size:0.65rem;font-weight:700;margin-left:6px}
+.badge-easy{background:rgba(6,214,160,.18);color:var(--success)}
+.badge-long{background:rgba(255,94,58,.18);color:var(--primary)}
+.badge-tempo{background:rgba(192,132,252,.18);color:var(--purple)}
+.badge-interval{background:rgba(255,209,102,.18);color:var(--accent)}
+.badge-race{background:rgba(255,85,119,.18);color:var(--danger)}
+.badge-other{background:rgba(168,155,196,.18);color:var(--muted)}
+.run-effort{font-size:1rem;margin-left:6px}
+
+/* Form */
+.form-group{margin-bottom:14px}
+label{display:block;font-size:0.78rem;color:var(--muted);margin-bottom:6px;font-weight:600}
+input,select,textarea{width:100%;padding:11px 14px;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;color:var(--text);font-size:0.9rem;outline:none;transition:all .2s;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.55}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:440px){.form-row{grid-template-columns:1fr}}
+.btn-primary{display:flex;align-items:center;justify-content:center;width:100%;padding:13px 20px;background:linear-gradient(135deg,var(--primary) 0%,var(--primary-2) 100%);color:#fff;border:none;border-radius:12px;font-size:0.93rem;font-weight:700;cursor:pointer;transition:all .25s;box-shadow:0 4px 16px var(--primary-glow);letter-spacing:0.01em}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 22px var(--primary-glow);filter:brightness(1.05)}
+.btn-primary:active{transform:translateY(0)}
+.btn-secondary{padding:10px 16px;background:var(--surface);color:var(--text);border:1.5px solid var(--border);border-radius:10px;font-size:0.85rem;font-weight:600;cursor:pointer;transition:all .2s;box-shadow:var(--shadow-sm)}
+.btn-secondary:hover{background:var(--surface2);border-color:var(--primary);transform:translateY(-1px);box-shadow:var(--shadow)}
+.btn-icon{background:var(--surface);border:1px solid var(--border);color:var(--muted);padding:6px 9px;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-icon:hover{background:var(--surface2);color:var(--text);border-color:var(--border-strong)}
+.btn-icon.edit:hover{color:var(--primary);border-color:var(--primary)}
+.btn-icon.del:hover{color:var(--danger);border-color:var(--danger)}
+.run-actions{display:flex;gap:5px;flex-shrink:0}
+
+/* Effort picker */
+.effort-picker{display:flex;gap:6px;margin-top:4px}
+.effort-btn{flex:1;padding:10px 6px;background:var(--surface2);border:1.5px solid var(--border);border-radius:11px;cursor:pointer;font-size:1.5rem;transition:all .2s;line-height:1}
+.effort-btn:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.effort-btn.selected{border-color:var(--primary);background:linear-gradient(135deg,#eff6ff,#dbeafe);box-shadow:0 4px 14px var(--primary-glow)}
+
+/* Charts */
+.chart-wrap{position:relative;height:230px}
+
+/* Empty state */
+.empty-state{text-align:center;padding:32px 18px;color:var(--muted)}
+.empty-icon{font-size:2.4rem;margin-bottom:8px;opacity:.7}
+.empty-state p{font-size:0.85rem}
+.empty-state .btn-secondary{margin-top:12px}
+
+/* Toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--success);color:#fff;padding:11px 22px;border-radius:10px;font-weight:700;font-size:0.88rem;transition:transform .35s cubic-bezier(.4,0,.2,1);z-index:999;pointer-events:none;box-shadow:0 8px 24px var(--success-glow)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.warn{background:var(--accent);color:#000;box-shadow:0 8px 24px var(--accent-glow)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(30,27,75,.45);backdrop-filter:blur(6px);z-index:200;display:none;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp .25s cubic-bezier(.4,0,.2,1);box-shadow:var(--shadow-lg)}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal h2{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.modal-close{background:none;border:none;color:var(--muted);font-size:1.4rem;cursor:pointer;line-height:1}
+.modal-close:hover{color:var(--text)}
+
+/* Misc */
+.note-text{font-size:0.78rem;color:var(--muted);padding:6px 0;line-height:1.55}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px;font-size:0.74rem;color:var(--muted);margin-top:8px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+
+/* Strava sync */
+.strava-card{background:linear-gradient(135deg,#fff7ed 0%,#ffffff 50%,#fef3c7 100%);border:1px solid #fed7aa}
+.strava-card .card-label{color:#9a3412}
+.strava-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.strava-status{font-size:0.78rem;color:var(--muted);flex:1;min-width:0}
+.strava-status strong{color:#c2410c;font-weight:700}
+.strava-btn{padding:10px 14px;background:#fc4c02;color:#fff;border:none;border-radius:10px;font-size:0.85rem;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 14px rgba(252,76,2,.25);display:inline-flex;align-items:center;gap:6px}
+.strava-btn:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(252,76,2,.35);filter:brightness(1.05)}
+.strava-tabs{display:flex;gap:4px;background:var(--surface2);padding:4px;border-radius:10px;margin-bottom:14px}
+.strava-tab{flex:1;padding:8px;background:none;border:none;border-radius:7px;font-size:0.78rem;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s}
+.strava-tab.active{background:#fff;color:#c2410c;box-shadow:var(--shadow-sm)}
+.strava-panel{display:none}
+.strava-panel.active{display:block}
+.dropzone{border:2px dashed #fed7aa;background:#fff7ed;border-radius:12px;padding:22px 14px;text-align:center;cursor:pointer;transition:all .2s}
+.dropzone:hover,.dropzone.drag{background:#ffedd5;border-color:#fc4c02}
+.dropzone-icon{font-size:1.8rem;margin-bottom:6px}
+.dropzone p{font-size:0.82rem;color:var(--text-soft);margin-bottom:4px}
+.dropzone small{font-size:0.7rem;color:var(--muted)}
+.token-input{width:100%;padding:11px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:0.85rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface);transition:all .2s}
+.token-input:focus{outline:none;border-color:#fc4c02;box-shadow:0 0 0 3px rgba(252,76,2,.12)}
+.help-link{color:#c2410c;font-size:0.74rem;text-decoration:none;font-weight:600}
+.help-link:hover{text-decoration:underline}
+
+/* Animations */
+.fade-in-up{animation:fadeInUp .4s cubic-bezier(.4,0,.2,1) backwards}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.pulse{animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏃</div>
+    <div>
+      <div class="logo-text">Manchester Marathon</div>
+      <div class="logo-sub">2027 · Apr 18, 2027</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="icon-btn" id="installBtn" title="Install app" style="display:none;background:var(--primary);border-color:var(--primary)">📲</button>
+    <button class="icon-btn" onclick="openModal('settings-modal')" title="Settings">⚙️</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('dashboard')">Dashboard</button>
+  <button onclick="switchTab('plan')">Plan</button>
+  <button onclick="switchTab('log')">Log Run</button>
+  <button onclick="switchTab('stats')">Stats</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section id="tab-dashboard" class="active">
+    <!-- Hero countdown -->
+    <div class="hero fade-in-up">
+      <div class="hero-title">Race Countdown</div>
+      <div class="hero-event">Manchester Marathon 2027</div>
+      <div class="hero-date">Sunday, 18 April 2027 · Etihad Campus</div>
+      <div class="countdown-row">
+        <div class="cd-box"><div class="cd-num" id="cd-d">0</div><div class="cd-label">Days</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-h">0</div><div class="cd-label">Hours</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-m">0</div><div class="cd-label">Mins</div></div>
+        <div class="cd-box"><div class="cd-num" id="cd-s">0</div><div class="cd-label">Secs</div></div>
+      </div>
+      <div class="hero-skyline" aria-hidden="true"></div>
+    </div>
+
+    <div id="phase-banner-wrap" class="fade-in-up" style="animation-delay:.05s"></div>
+
+    <!-- Goal pace card -->
+    <div class="card goal-card fade-in-up" style="animation-delay:.08s">
+      <div class="card-label">🎯 Race Goal <a class="goal-edit-link" onclick="openModal('goal-modal')">Edit</a></div>
+      <div id="goal-content"></div>
+    </div>
+
+    <!-- Weather card -->
+    <div class="card weather-card fade-in-up" style="animation-delay:.09s">
+      <div class="card-label">🌦️ <span id="weather-label">Manchester weather</span></div>
+      <div class="weather-content" id="weather-content">
+        <div class="weather-loading">Loading forecast…</div>
+      </div>
+    </div>
+
+    <!-- Stats grid -->
+    <div class="stats-grid fade-in-up" style="animation-delay:.1s">
+      <div class="stat-box"><div class="stat-val" id="s-days">--</div><div class="stat-label">Days to Race</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-streak">--</div><div class="stat-label">Week Streak</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-total">0</div><div class="stat-label">Total km</div></div>
+      <div class="stat-box"><div class="stat-val" id="s-runs">0</div><div class="stat-label">Runs Logged</div></div>
+    </div>
+
+    <!-- This week -->
+    <div class="card fade-in-up" style="animation-delay:.13s">
+      <div class="card-label">This Week's Progress</div>
+      <div class="week-section">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2563eb"/>
+                <stop offset="100%" stop-color="#0ea5e9"/>
+              </linearGradient>
+            </defs>
+            <circle class="ring-bg" cx="60" cy="60" r="50"/>
+            <circle class="ring-fg" id="progress-ring" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16"/>
+          </svg>
+          <div class="ring-text">
+            <div class="ring-pct" id="ring-pct">0%</div>
+            <div class="ring-sub" id="ring-sub">0 / 0 km</div>
+          </div>
+        </div>
+        <div class="week-summary">
+          <div class="week-numbers">
+            <span class="week-logged-num" id="wk-logged">0</span>
+            <span class="week-target-num" id="wk-target">/ -- km</span>
+          </div>
+          <div class="week-status" id="wk-status">Tap a day below to mark complete</div>
+          <span class="week-phase-pill" id="wk-pill"></span>
+        </div>
+      </div>
+      <div class="card-label" style="margin-top:14px;margin-bottom:8px">Schedule · Tap to mark complete</div>
+      <div class="day-grid" id="day-grid"></div>
+    </div>
+
+    <!-- Achievements -->
+    <div class="card fade-in-up" style="animation-delay:.16s">
+      <div class="card-label">🏆 Achievements <span id="ach-count" style="color:var(--accent);font-weight:800"></span></div>
+      <div class="ach-grid" id="ach-grid"></div>
+    </div>
+
+    <!-- PRs -->
+    <div class="card fade-in-up" style="animation-delay:.19s">
+      <div class="card-label">⚡ Personal Records</div>
+      <div class="pr-grid" id="pr-grid"></div>
+    </div>
+
+    <!-- Recent runs -->
+    <div class="card fade-in-up" style="animation-delay:.22s">
+      <div class="card-label">Recent Runs</div>
+      <div id="recent-list"></div>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="tab-plan">
+    <div class="card">
+      <div class="card-label">Your Journey to the Start Line</div>
+      <p class="note-text">51 weeks of training from base building through to race day. Tap any week to see day-by-day workouts.</p>
+      <div class="legend-row">
+        <span>🔵 Base</span><span>🟣 Build</span><span>🟡 Peak</span>
+        <span>🟢 Recovery</span><span>🩵 Taper</span><span>🔴 Race</span>
+      </div>
+    </div>
+    <div class="card plan-scroll">
+      <div id="plan-list"></div>
+    </div>
+  </section>
+
+  <!-- LOG RUN -->
+  <section id="tab-log">
+    <div class="card strava-card">
+      <div class="card-label">
+        <span>🟧 Strava Sync</span>
+        <span id="strava-status-pill" style="font-size:0.7rem"></span>
+      </div>
+      <div class="strava-row">
+        <div class="strava-status" id="strava-status">Not connected — import runs from Strava in seconds.</div>
+        <button class="strava-btn" onclick="openModal('strava-modal')">Connect / Import</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Log a Run</h2>
+      <form id="run-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="f-date" required />
+          </div>
+          <div class="form-group">
+            <label>Distance (km)</label>
+            <input type="number" id="f-dist" step="0.1" min="0.1" max="100" placeholder="10.0" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Duration <span style="color:var(--muted);font-weight:500">(how long it took)</span></label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div style="position:relative">
+              <input type="number" id="f-dur-h" min="0" max="9" placeholder="0" style="padding-right:38px" />
+              <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.78rem;font-weight:600;pointer-events:none">hrs</span>
+            </div>
+            <div style="position:relative">
+              <input type="number" id="f-dur-m" min="0" max="999" placeholder="55" style="padding-right:46px" />
+              <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.78rem;font-weight:600;pointer-events:none">mins</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Type</label>
+          <select id="f-type">
+            <option value="easy">Easy</option>
+            <option value="long">Long Run</option>
+            <option value="tempo">Tempo / Threshold</option>
+            <option value="interval">Intervals</option>
+            <option value="race">Race</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>How did it feel?</label>
+          <div class="effort-picker" id="effort-picker">
+            <button type="button" class="effort-btn" data-effort="1" title="Brutal">😣</button>
+            <button type="button" class="effort-btn" data-effort="2" title="Hard">😤</button>
+            <button type="button" class="effort-btn" data-effort="3" title="Steady">🙂</button>
+            <button type="button" class="effort-btn" data-effort="4" title="Strong">😊</button>
+            <button type="button" class="effort-btn" data-effort="5" title="Easy">😎</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <textarea id="f-notes" rows="2" placeholder="How did it feel? Weather, route, etc."></textarea>
+        </div>
+        <button type="submit" class="btn-primary">Save Run</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Run History</h2>
+      <div id="history-list"></div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="tab-stats">
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="st-total">0</div><div class="stat-label">Total km</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-runs">0</div><div class="stat-label">Total Runs</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-avg">0</div><div class="stat-label">Avg km/week</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-longest">0</div><div class="stat-label">Longest Run</div></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Weekly Mileage vs Target (last 12 weeks)</div>
+      <div class="chart-wrap"><canvas id="chart-weekly"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Cumulative Distance</div>
+      <div class="chart-wrap"><canvas id="chart-cumul"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Run Type Breakdown</div>
+      <div class="chart-wrap" style="height:200px"><canvas id="chart-type"></canvas></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Goal modal -->
+<div class="modal-overlay" id="goal-modal">
+  <div class="modal">
+    <h2>Set Race Goal <button class="modal-close" onclick="closeModal('goal-modal')">×</button></h2>
+    <p class="note-text" style="margin-bottom:12px">Set your target marathon finish time and we'll calculate the pace you need to hit.</p>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Hours</label>
+        <input type="number" id="goal-h" min="2" max="6" placeholder="4" />
+      </div>
+      <div class="form-group">
+        <label>Minutes</label>
+        <input type="number" id="goal-m" min="0" max="59" placeholder="00" />
+      </div>
+    </div>
+    <button class="btn-primary" onclick="saveGoal()">Save Goal</button>
+    <div class="divider"></div>
+    <button class="btn-secondary" style="width:100%" onclick="clearGoal()">Clear Goal</button>
+  </div>
+</div>
+
+<!-- Edit run modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2>Edit Run <button class="modal-close" onclick="closeModal('edit-modal')">×</button></h2>
+    <input type="hidden" id="edit-idx" />
+    <div class="form-row">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="edit-date" required />
+      </div>
+      <div class="form-group">
+        <label>Distance (km)</label>
+        <input type="number" id="edit-dist" step="0.1" min="0.1" max="100" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Duration <span style="color:var(--muted);font-weight:500">(how long it took)</span></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="position:relative">
+          <input type="number" id="edit-dur-h" min="0" max="9" placeholder="0" style="padding-right:38px" />
+          <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.78rem;font-weight:600;pointer-events:none">hrs</span>
+        </div>
+        <div style="position:relative">
+          <input type="number" id="edit-dur-m" min="0" max="999" placeholder="0" style="padding-right:46px" />
+          <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.78rem;font-weight:600;pointer-events:none">mins</span>
+        </div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Type</label>
+      <select id="edit-type">
+        <option value="easy">Easy</option>
+        <option value="long">Long Run</option>
+        <option value="tempo">Tempo / Threshold</option>
+        <option value="interval">Intervals</option>
+        <option value="race">Race</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>How did it feel?</label>
+      <div class="effort-picker" id="edit-effort-picker">
+        <button type="button" class="effort-btn" data-effort="1" title="Brutal">😣</button>
+        <button type="button" class="effort-btn" data-effort="2" title="Hard">😤</button>
+        <button type="button" class="effort-btn" data-effort="3" title="Steady">🙂</button>
+        <button type="button" class="effort-btn" data-effort="4" title="Strong">😊</button>
+        <button type="button" class="effort-btn" data-effort="5" title="Easy">😎</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="edit-notes" rows="2"></textarea>
+    </div>
+    <button class="btn-primary" onclick="saveEditedRun()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>Settings <button class="modal-close" onclick="closeModal('settings-modal')">×</button></h2>
+    <button class="btn-secondary" style="width:100%;margin-bottom:10px" onclick="exportData()">📥 Export Run Data (JSON)</button>
+    <button class="btn-secondary" style="width:100%;margin-bottom:10px" onclick="document.getElementById('import-file').click()">📤 Import Run Data</button>
+    <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+    <button class="btn-secondary" style="width:100%;margin-bottom:10px" onclick="clearPre2026Runs()">🧹 Clear Pre-2026 Runs</button>
+    <div class="divider"></div>
+    <button class="btn-delete" style="width:100%" onclick="resetData()">⚠️ Reset All Data</button>
+    <p class="note-text" style="margin-top:14px;text-align:center">All data stored locally in your browser.</p>
+  </div>
+</div>
+
+<!-- Strava modal -->
+<div class="modal-overlay" id="strava-modal">
+  <div class="modal">
+    <h2>🟧 Strava Sync <button class="modal-close" onclick="closeModal('strava-modal')">×</button></h2>
+    <div class="strava-tabs">
+      <button class="strava-tab active" onclick="stravaShowPanel('api')">Live API</button>
+      <button class="strava-tab" onclick="stravaShowPanel('csv')">Bulk CSV</button>
+    </div>
+
+    <div class="strava-panel active" id="strava-panel-api">
+      <!-- Connected state -->
+      <div id="strava-connected" style="display:none">
+        <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px;margin-bottom:12px">
+          <div style="font-size:0.78rem;font-weight:700;color:#065f46;margin-bottom:4px">🟢 Connected to Strava</div>
+          <div class="note-text" id="strava-connected-detail" style="padding:0;color:#047857"></div>
+        </div>
+        <p class="note-text" style="margin-bottom:10px">Auto-sync runs whenever you open this page. Tokens refresh themselves.</p>
+        <div style="display:flex;gap:8px">
+          <button class="strava-btn" style="flex:1" onclick="stravaAutoSync({silent:false})">Sync now</button>
+          <button class="btn-secondary" onclick="stravaDisconnect()">Disconnect</button>
+        </div>
+        <p class="note-text" id="strava-api-msg" style="margin-top:10px"></p>
+      </div>
+
+      <!-- Setup state -->
+      <div id="strava-setup">
+        <p class="note-text" style="margin-bottom:10px">One-time setup. After this, runs sync automatically every time you open the page.</p>
+        <ol class="note-text" style="padding-left:18px;margin-bottom:10px">
+          <li>Go to <a class="help-link" href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a></li>
+          <li>Create an API app (Authorization Callback Domain: <code>localhost</code>)</li>
+          <li>Paste Client ID + Client Secret below, click <strong>Authorize</strong></li>
+        </ol>
+        <input type="text" class="token-input" id="strava-client-id" placeholder="Client ID (number)" style="margin-bottom:8px" />
+        <input type="password" class="token-input" id="strava-client-secret" placeholder="Client Secret" />
+        <button class="strava-btn" style="width:100%;margin-top:10px" onclick="stravaStartAuth()">Authorize on Strava ↗</button>
+        <div id="strava-auth-step2" style="display:none;margin-top:12px">
+          <p class="note-text" style="margin-bottom:8px">After clicking Authorize, Strava redirects to a <code>localhost</code> page that won't load. Copy the full URL from your browser bar and paste it here:</p>
+          <input type="text" class="token-input" id="strava-redirect-url" placeholder="http://localhost/?state=&code=…" />
+          <button class="strava-btn" style="width:100%;margin-top:10px" onclick="stravaCompleteAuth()">Complete connect</button>
+        </div>
+        <p class="note-text" id="strava-api-msg" style="margin-top:10px"></p>
+      </div>
+    </div>
+
+    <div class="strava-panel" id="strava-panel-csv">
+      <p class="note-text" style="margin-bottom:10px">Drop your <strong>activities.csv</strong> from Strava's bulk export. Settings → My Account → Download or Delete Your Account → Get Started → Request Archive.</p>
+      <label class="dropzone" id="strava-dropzone">
+        <div class="dropzone-icon">📂</div>
+        <p>Click or drop <strong>activities.csv</strong> here</p>
+        <small>Only Run-type activities are imported</small>
+        <input type="file" id="strava-csv-file" accept=".csv" style="display:none" />
+      </label>
+      <p class="note-text" id="strava-csv-msg" style="margin-top:10px"></p>
+    </div>
+
+    <div class="divider"></div>
+    <p class="note-text" style="text-align:center">Imported runs are tagged so duplicates are skipped on re-sync.</p>
+  </div>
+</div>
+
+<div id="toast">Run saved! 🎉</div>
+
+<script>
+// ── CONSTANTS ──────────────────────────────────────────────
+const RACE_DATE = new Date('2027-04-18T09:00:00');
+const PLAN_START_DATE = new Date('2026-04-20');
+const MARATHON_TRAIN_WEEKS = 18;
+const MARATHON_START = (() => {
+  const d = new Date(RACE_DATE);
+  d.setDate(d.getDate() - MARATHON_TRAIN_WEEKS * 7);
+  return d;
+})();
+
+const M_PLAN = [
+  {total:40,long:16,phase:'build',note:'Settle into structured training'},
+  {total:44,long:19,phase:'build',note:'Build weekly mileage'},
+  {total:48,long:22,phase:'build',note:'Extend long run'},
+  {total:38,long:16,phase:'recovery',note:'Recovery — legs fresh'},
+  {total:52,long:24,phase:'build',note:'Push mileage forward'},
+  {total:56,long:26,phase:'build',note:'Halfway milestone'},
+  {total:60,long:29,phase:'build',note:'Big runs start here'},
+  {total:47,long:22,phase:'recovery',note:'Planned step-back week'},
+  {total:63,long:32,phase:'peak',note:'Peak training begins'},
+  {total:65,long:32,phase:'peak',note:'Sustain peak load'},
+  {total:68,long:35,phase:'peak',note:'Highest mileage week'},
+  {total:54,long:26,phase:'recovery',note:'Pre-peak recovery'},
+  {total:68,long:35,phase:'peak',note:'Final peak block'},
+  {total:64,long:32,phase:'peak',note:'Maintain sharpness'},
+  {total:58,long:29,phase:'peak',note:'Start reducing load'},
+  {total:46,long:24,phase:'taper',note:'Taper — trust your training'},
+  {total:34,long:19,phase:'taper',note:'Stay sharp, reduce volume'},
+  {total:20,long:42.2,phase:'race',note:'🏁 Race Day — Manchester!'},
+];
+
+function buildFullPlan() {
+  const weeks = [];
+  const injuryWeeks = [
+    {weekStart: new Date('2026-04-20'), total:0,  long:0, phase:'recovery', note:'🩹 Complete rest — Achilles recovery'},
+    {weekStart: new Date('2026-04-27'), total:0,  long:0, phase:'recovery', note:'🩹 Complete rest — Achilles recovery'},
+    {weekStart: new Date('2026-05-04'), total:15, long:5, phase:'recovery', note:'🩹 Gentle return — easy walking/jogging only'},
+  ];
+  weeks.push(...injuryWeeks);
+  let d = new Date('2026-05-11');
+  let i = 0;
+  const totalBase = Math.round((MARATHON_START - new Date('2026-05-11')) / (7*86400000));
+  while (d < MARATHON_START) {
+    const progress = i / totalBase;
+    const base = 22 + Math.round((35 - 22) * progress);
+    const recovery = (i + 1) % 4 === 0;
+    const total = recovery ? Math.max(18, base - 5) : base + (i % 3 === 1 ? 2 : 0);
+    const long = Math.round(total * 0.38);
+    weeks.push({weekStart: new Date(d), total, long, phase: recovery ? 'recovery' : 'base', note: recovery ? 'Recovery week' : 'Base building'});
+    d.setDate(d.getDate() + 7); i++;
+  }
+  M_PLAN.forEach((w, j) => {
+    const ws = new Date(MARATHON_START);
+    ws.setDate(ws.getDate() + j * 7);
+    weeks.push({weekStart: ws, ...w});
+  });
+  return weeks;
+}
+const FULL_PLAN = buildFullPlan();
+
+// ── STORAGE ────────────────────────────────────────────────
+const store = {
+  runs: () => { try { return JSON.parse(localStorage.getItem('mcr27_runs') || '[]'); } catch { return []; } },
+  saveRuns: r => localStorage.setItem('mcr27_runs', JSON.stringify(r)),
+  goal: () => { try { return JSON.parse(localStorage.getItem('mcr27_goal') || 'null'); } catch { return null; } },
+  saveGoal: g => localStorage.setItem('mcr27_goal', JSON.stringify(g)),
+  achievements: () => { try { return JSON.parse(localStorage.getItem('mcr27_ach') || '[]'); } catch { return []; } },
+  saveAchievements: a => localStorage.setItem('mcr27_ach', JSON.stringify(a)),
+  completed: () => { try { return JSON.parse(localStorage.getItem('mcr27_done') || '{}'); } catch { return {}; } },
+  saveCompleted: c => localStorage.setItem('mcr27_done', JSON.stringify(c)),
+};
+
+// ── ACHIEVEMENTS ───────────────────────────────────────────
+const ACHIEVEMENTS = [
+  {id:'first_run',  icon:'🌱', name:'First Run',     check: r => r.length >= 1},
+  {id:'first_10k',  icon:'🥉', name:'First 10k',     check: r => r.some(x=>parseFloat(x.dist)>=10)},
+  {id:'first_15k',  icon:'🥈', name:'15k Hero',      check: r => r.some(x=>parseFloat(x.dist)>=15)},
+  {id:'first_20k',  icon:'🥇', name:'20k Crusher',   check: r => r.some(x=>parseFloat(x.dist)>=20)},
+  {id:'first_25k',  icon:'💪', name:'25k Beast',     check: r => r.some(x=>parseFloat(x.dist)>=25)},
+  {id:'first_30k',  icon:'🔥', name:'30k Warrior',   check: r => r.some(x=>parseFloat(x.dist)>=30)},
+  {id:'half',       icon:'🎖️', name:'Half Marathon', check: r => r.some(x=>parseFloat(x.dist)>=21.1)},
+  {id:'full',       icon:'🏅', name:'42.2 Done!',    check: r => r.some(x=>parseFloat(x.dist)>=42.2)},
+  {id:'km_50',      icon:'5️⃣', name:'50 km Total',   check: r => r.reduce((s,x)=>s+parseFloat(x.dist),0) >= 50},
+  {id:'km_100',     icon:'💯', name:'100 km Total',  check: r => r.reduce((s,x)=>s+parseFloat(x.dist),0) >= 100},
+  {id:'km_250',     icon:'🚀', name:'250 km Total',  check: r => r.reduce((s,x)=>s+parseFloat(x.dist),0) >= 250},
+  {id:'km_500',     icon:'⭐', name:'500 km Total',  check: r => r.reduce((s,x)=>s+parseFloat(x.dist),0) >= 500},
+  {id:'km_1000',    icon:'🏆', name:'1000 km Club',  check: r => r.reduce((s,x)=>s+parseFloat(x.dist),0) >= 1000},
+  {id:'streak_4',   icon:'🔁', name:'4 Week Streak', check: () => weeklyStreak() >= 4},
+  {id:'streak_8',   icon:'⚡', name:'8 Week Streak', check: () => weeklyStreak() >= 8},
+  {id:'streak_16',  icon:'💎', name:'16 Week Streak',check: () => weeklyStreak() >= 16},
+  {id:'tempo_done', icon:'🎯', name:'First Tempo',   check: r => r.some(x=>x.type==='tempo')},
+  {id:'interval',   icon:'⚡', name:'First Intervals',check: r => r.some(x=>x.type==='interval')},
+];
+
+function checkAchievements() {
+  const runs = store.runs();
+  const unlocked = new Set(store.achievements());
+  const newly = [];
+  ACHIEVEMENTS.forEach(a => {
+    if (!unlocked.has(a.id) && a.check(runs)) {
+      unlocked.add(a.id);
+      newly.push(a);
+    }
+  });
+  store.saveAchievements([...unlocked]);
+  return newly;
+}
+
+function weeklyStreak() {
+  const runs = store.runs();
+  if (!runs.length) return 0;
+  const weeksWithRuns = new Set();
+  runs.forEach(r => {
+    const m = monday(new Date(r.date));
+    weeksWithRuns.add(m.getTime());
+  });
+  // count consecutive weeks ending this week or last week
+  let streak = 0;
+  let cur = monday(today());
+  while (weeksWithRuns.has(cur.getTime())) {
+    streak++;
+    cur.setDate(cur.getDate() - 7);
+  }
+  if (streak === 0) {
+    cur = monday(today());
+    cur.setDate(cur.getDate() - 7);
+    while (weeksWithRuns.has(cur.getTime())) {
+      streak++;
+      cur.setDate(cur.getDate() - 7);
+    }
+  }
+  return streak;
+}
+
+// ── UTILS ──────────────────────────────────────────────────
+function today() { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function monday(d) {
+  const dt = new Date(d); dt.setHours(0,0,0,0);
+  const day = dt.getDay(); dt.setDate(dt.getDate() - (day === 0 ? 6 : day - 1)); return dt;
+}
+function fmtShort(d) { return new Date(d).toLocaleDateString('en-GB', {day:'numeric',month:'short'}); }
+function fmtFull(d) { return new Date(d).toLocaleDateString('en-GB', {weekday:'short',day:'numeric',month:'short',year:'numeric'}); }
+function fmtRange(d) { const e = new Date(d); e.setDate(e.getDate()+6); return `${fmtShort(d)} – ${fmtShort(e)}`; }
+function getPlanWeek() {
+  const m = monday(today());
+  return FULL_PLAN.find(w => monday(w.weekStart).getTime() === m.getTime()) || null;
+}
+function runsThisWeek() {
+  const m = monday(today()); const s = new Date(m); s.setDate(s.getDate()+6);
+  return store.runs().filter(r => { const d = new Date(r.date); return d >= m && d <= s; });
+}
+// Get total minutes for a run, handling both new (durMin numeric) and legacy (dur string) formats
+function getRunMins(r) {
+  if (typeof r.durMin === 'number') return r.durMin;
+  if (r.dur) {
+    const p = r.dur.split(':').map(Number);
+    if (p.length === 3) return p[0]*60 + p[1] + p[2]/60;
+    if (p.length === 2) return p[0] + p[1]/60;
+  }
+  return null;
+}
+function calcPaceSec(km, run) {
+  const mins = typeof run === 'object' ? getRunMins(run) : null;
+  if (!mins || !km) return null;
+  return (mins * 60) / km;
+}
+function calcPace(km, run) {
+  const pps = calcPaceSec(km, run);
+  if (!pps) return null;
+  const m = Math.floor(pps/60); const sec = String(Math.round(pps%60)).padStart(2,'0');
+  return `${m}:${sec}/km`;
+}
+function fmtPaceFromSec(secPerKm) {
+  if (!secPerKm) return '--';
+  const m = Math.floor(secPerKm/60); const s = String(Math.round(secPerKm%60)).padStart(2,'0');
+  return `${m}:${s}`;
+}
+function fmtDuration(r) {
+  const mins = getRunMins(r);
+  if (mins === null) return '';
+  const h = Math.floor(mins / 60);
+  const m = Math.floor(mins % 60);
+  const s = Math.round((mins % 1) * 60);
+  if (h > 0) return `${h}h ${String(m).padStart(2,'0')}m${s?' '+String(s).padStart(2,'0')+'s':''}`;
+  if (s > 0) return `${m}m ${String(s).padStart(2,'0')}s`;
+  return `${m} min`;
+}
+function getWorkouts(wp) {
+  if (!wp) return null;
+  const {total, long} = wp;
+  const rem = total - long;
+  return [
+    {day:'Mon',km:0,type:'Rest',rest:true},
+    {day:'Tue',km:Math.round(rem*.22),type:'Easy'},
+    {day:'Wed',km:Math.round(rem*.28),type:'Tempo'},
+    {day:'Thu',km:Math.round(rem*.19),type:'Easy'},
+    {day:'Fri',km:0,type:'Rest',rest:true},
+    {day:'Sat',km:Math.round(rem*.31),type:'Medium'},
+    {day:'Sun',km:long,type:'Long'},
+  ];
+}
+const PHASE_LABELS = {base:'Base Building',build:'Marathon Training',peak:'Peak Training',recovery:'Recovery Week',taper:'Taper Phase',race:'Race Week!'};
+const PHASE_ICONS  = {base:'🏗️',build:'📈',peak:'🔥',recovery:'🩹',taper:'🎯',race:'🏁'};
+const TYPE_BADGE   = {easy:'badge-easy',long:'badge-long',tempo:'badge-tempo',interval:'badge-interval',race:'badge-race',other:'badge-other'};
+const EFFORT_EMOJI = {1:'😣',2:'😤',3:'🙂',4:'😊',5:'😎'};
+
+// ── ANIMATED NUMBERS ───────────────────────────────────────
+function animateNumber(el, to, opts = {}) {
+  if (!el || to === null || to === undefined || isNaN(to)) return;
+  const decimals = opts.decimals ?? 0;
+  const duration = opts.duration ?? 700;
+  const suffix = opts.suffix ?? '';
+  const fromAttr = el.getAttribute('data-anim-val');
+  const from = fromAttr !== null ? parseFloat(fromAttr) : 0;
+  if (Math.abs(from - to) < 0.001) { el.textContent = to.toFixed(decimals) + suffix; el.setAttribute('data-anim-val', to); return; }
+  const start = performance.now();
+  function step(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    const val = from + (to - from) * eased;
+    el.textContent = val.toFixed(decimals) + suffix;
+    if (t < 1) requestAnimationFrame(step);
+    else el.setAttribute('data-anim-val', to);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── WEATHER (Open-Meteo, no API key) ───────────────────────
+const RACE_LAT = 53.4839;
+const RACE_LON = -2.2446;
+const WMO_CODES = {
+  0:['☀️','Clear sky'], 1:['🌤️','Mostly clear'], 2:['⛅','Partly cloudy'], 3:['☁️','Overcast'],
+  45:['🌫️','Fog'], 48:['🌫️','Freezing fog'],
+  51:['🌦️','Light drizzle'], 53:['🌦️','Drizzle'], 55:['🌧️','Heavy drizzle'],
+  56:['🌧️','Freezing drizzle'], 57:['🌧️','Freezing drizzle'],
+  61:['🌦️','Light rain'], 63:['🌧️','Rain'], 65:['🌧️','Heavy rain'],
+  66:['🌧️','Freezing rain'], 67:['🌧️','Freezing rain'],
+  71:['🌨️','Light snow'], 73:['🌨️','Snow'], 75:['❄️','Heavy snow'], 77:['🌨️','Snow grains'],
+  80:['🌦️','Showers'], 81:['🌧️','Showers'], 82:['⛈️','Violent showers'],
+  85:['🌨️','Snow showers'], 86:['🌨️','Snow showers'],
+  95:['⛈️','Thunderstorm'], 96:['⛈️','Storm w/ hail'], 99:['⛈️','Severe storm'],
+};
+let _weatherLoaded = false;
+async function loadWeather() {
+  if (_weatherLoaded) return;
+  _weatherLoaded = true;
+  const el = document.getElementById('weather-content');
+  const labelEl = document.getElementById('weather-label');
+  if (!el || !labelEl) return;
+  const daysToRace = Math.ceil((RACE_DATE - new Date()) / 86400000);
+  try {
+    if (daysToRace <= 14 && daysToRace >= 0) {
+      const raceStr = '2027-04-18';
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${RACE_LAT}&longitude=${RACE_LON}&daily=temperature_2m_max,temperature_2m_min,weathercode,precipitation_probability_max,windspeed_10m_max&timezone=Europe/London&start_date=${raceStr}&end_date=${raceStr}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const d = data.daily;
+      if (!d || !d.weathercode || d.weathercode.length === 0) throw new Error('no data');
+      const code = d.weathercode[0];
+      const [emoji, label] = WMO_CODES[code] || ['🌤️','Mild'];
+      labelEl.textContent = `Race day forecast · 18 April 2027`;
+      el.innerHTML = `
+        <div class="weather-emoji">${emoji}</div>
+        <div class="weather-main">
+          <div class="weather-temp">${Math.round(d.temperature_2m_max[0])}° <span>/ ${Math.round(d.temperature_2m_min[0])}°</span></div>
+          <div class="weather-desc">${label} in Manchester</div>
+          <div class="weather-extras">
+            <span class="weather-pill">💨 ${Math.round(d.windspeed_10m_max[0])} km/h</span>
+            <span class="weather-pill">💧 ${d.precipitation_probability_max[0] ?? 0}% rain</span>
+          </div>
+        </div>`;
+    } else {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${RACE_LAT}&longitude=${RACE_LON}&current_weather=true&timezone=Europe/London`;
+      const res = await fetch(url);
+      const data = await res.json();
+      const cw = data.current_weather;
+      if (!cw) throw new Error('no current data');
+      const [emoji, label] = WMO_CODES[cw.weathercode] || ['🌤️','Mild'];
+      labelEl.textContent = `Manchester right now`;
+      el.innerHTML = `
+        <div class="weather-emoji">${emoji}</div>
+        <div class="weather-main">
+          <div class="weather-temp">${Math.round(cw.temperature)}°<span>C</span></div>
+          <div class="weather-desc">${label}</div>
+          <div class="weather-extras">
+            <span class="weather-pill">💨 ${Math.round(cw.windspeed)} km/h wind</span>
+            <span class="weather-pill">🏁 ${daysToRace} days to race</span>
+          </div>
+        </div>`;
+    }
+  } catch (e) {
+    el.innerHTML = `<div class="weather-loading">Weather unavailable — try again later</div>`;
+    _weatherLoaded = false;
+  }
+}
+
+// ── CONFETTI ───────────────────────────────────────────────
+function celebrate(intensity = 'normal') {
+  if (!window.confetti) return;
+  const opts = intensity === 'big'
+    ? {particleCount:140, spread:95, origin:{y:0.6}, colors:['#2563eb','#0ea5e9','#d97706','#059669','#7c3aed','#db2777']}
+    : {particleCount:70, spread:65, origin:{y:0.7}, colors:['#2563eb','#0ea5e9','#d97706']};
+  confetti(opts);
+}
+
+// ── RENDER: COUNTDOWN ──────────────────────────────────────
+function tickCountdown() {
+  const ms = RACE_DATE - new Date();
+  const d = Math.max(0, Math.floor(ms / 86400000));
+  const h = Math.max(0, Math.floor((ms % 86400000) / 3600000));
+  const m = Math.max(0, Math.floor((ms % 3600000) / 60000));
+  const s = Math.max(0, Math.floor((ms % 60000) / 1000));
+  const eD = document.getElementById('cd-d');
+  const eH = document.getElementById('cd-h');
+  const eM = document.getElementById('cd-m');
+  const eS = document.getElementById('cd-s');
+  if (eD) eD.textContent = d;
+  if (eH) eH.textContent = String(h).padStart(2,'0');
+  if (eM) eM.textContent = String(m).padStart(2,'0');
+  if (eS) eS.textContent = String(s).padStart(2,'0');
+  const sd = document.getElementById('s-days'); if (sd) sd.textContent = d;
+}
+
+// ── RENDER: GOAL ───────────────────────────────────────────
+function renderGoal() {
+  const g = store.goal();
+  const el = document.getElementById('goal-content');
+  if (!g) {
+    el.innerHTML = `<div class="goal-empty">
+      <p>Set your goal finish time to see your target pace</p>
+      <button class="btn-secondary" onclick="openModal('goal-modal')">Set Goal Time</button>
+    </div>`;
+    return;
+  }
+  const totalSec = g.h * 3600 + g.m * 60;
+  const paceSec = totalSec / 42.195;
+  const pace = fmtPaceFromSec(paceSec);
+  const halfTime = `${Math.floor((totalSec/2)/3600)}h ${String(Math.floor(((totalSec/2)%3600)/60)).padStart(2,'0')}m`;
+  el.innerHTML = `
+    <div style="font-size:1.5rem;font-weight:800;margin-bottom:6px">${g.h}h ${String(g.m).padStart(2,'0')}m</div>
+    <div class="goal-grid">
+      <div>
+        <div class="goal-stat-label">Marathon Pace</div>
+        <div class="goal-stat-val">${pace}</div>
+        <div class="goal-stat-sub">per km</div>
+      </div>
+      <div>
+        <div class="goal-stat-label">Halfway Split</div>
+        <div class="goal-stat-val">${halfTime}</div>
+        <div class="goal-stat-sub">at 21.1 km</div>
+      </div>
+    </div>`;
+}
+
+// ── RENDER: DASHBOARD ──────────────────────────────────────
+function renderDash() {
+  tickCountdown();
+  const runs = store.runs();
+  animateNumber(document.getElementById('s-streak'), weeklyStreak());
+  animateNumber(document.getElementById('s-total'), runs.reduce((s,r)=>s+parseFloat(r.dist),0), {decimals:0});
+  animateNumber(document.getElementById('s-runs'), runs.length);
+  loadWeather();
+
+  // Phase banner
+  const wp = getPlanWeek();
+  const banner = document.getElementById('phase-banner-wrap');
+  if (wp) {
+    const idx = FULL_PLAN.indexOf(wp);
+    const baseRecCount = FULL_PLAN.filter((w,i)=>i<idx&&(w.phase==='base'||(w.phase==='recovery'&&i<FULL_PLAN.findIndex(x=>x.phase==='build')))).length;
+    const baseLen = FULL_PLAN.filter(w=>w.phase==='base'||(w.phase==='recovery'&&FULL_PLAN.indexOf(w)<FULL_PLAN.findIndex(x=>x.phase==='build'))).length;
+    const sub = idx < baseLen ? 'Base Building Phase' : `Marathon Week ${idx - baseLen + 1} of 18`;
+    banner.innerHTML = `<div class="phase-banner ${wp.phase}"><div class="phase-icon">${PHASE_ICONS[wp.phase]||'🏃'}</div><div class="phase-text"><h3>${PHASE_LABELS[wp.phase]||wp.phase}</h3><p>${sub} · ${wp.note}</p></div></div>`;
+  } else { banner.innerHTML = ''; }
+
+  // This week ring + days
+  const logged = runsThisWeek().reduce((s,r)=>s+parseFloat(r.dist),0);
+  const target = wp ? wp.total : 25;
+  const pct = target > 0 ? Math.min(100, (logged/target)*100) : 0;
+  const circ = 2 * Math.PI * 50;
+  const ring = document.getElementById('progress-ring');
+  if (ring) ring.setAttribute('stroke-dashoffset', circ - (pct/100) * circ);
+  animateNumber(document.getElementById('ring-pct'), Math.round(pct), {suffix:'%'});
+  document.getElementById('ring-sub').textContent = `${logged.toFixed(1)} / ${target} km`;
+  animateNumber(document.getElementById('wk-logged'), logged, {decimals:1});
+  document.getElementById('wk-target').textContent = `/ ${target} km target`;
+  document.getElementById('wk-status').textContent = target === 0 ? 'Rest week — recover well' : (pct >= 100 ? '✅ Target hit — great work!' : `${(target-logged).toFixed(1)} km to go`);
+  const phaseShort = {base:'Base Building',build:'Build Phase',peak:'Peak Training',recovery:'Recovery',taper:'Taper',race:'Race Week'};
+  document.getElementById('wk-pill').textContent = wp ? phaseShort[wp.phase] || '' : '';
+
+  // Day grid with completion
+  const wks = getWorkouts(wp);
+  const todayDay = new Date().getDay();
+  const dayIdx = {Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:0};
+  const completed = store.completed();
+  const weekKey = monday(today()).toISOString().slice(0,10);
+  const wkDone = completed[weekKey] || [];
+  const dgEl = document.getElementById('day-grid');
+  dgEl.innerHTML = wks ? wks.map((w,i)=>{
+    const isToday = dayIdx[w.day] === todayDay;
+    const isDone = wkDone.includes(w.day);
+    return `<div class="day-box ${w.rest?'rest':''} ${isToday?'today':''} ${isDone?'completed':''}" onclick="toggleDayComplete('${w.day}')">
+      <div class="day-name">${w.day}</div>
+      ${w.rest ? `<div class="day-rest-text">Rest</div>` : `<div class="day-km">${w.km}</div><div class="day-type">${w.type}</div>`}
+    </div>`;
+  }).join('') : '<p style="color:var(--muted);font-size:0.8rem">No plan week found</p>';
+
+  // Achievements
+  const unlocked = new Set(store.achievements());
+  const ach = document.getElementById('ach-grid');
+  ach.innerHTML = ACHIEVEMENTS.map(a => {
+    const u = unlocked.has(a.id);
+    return `<div class="ach-item ${u?'unlocked':'locked'}" title="${a.name}">
+      <div class="ach-icon">${u?a.icon:'🔒'}</div>
+      <div class="ach-name">${a.name}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('ach-count').textContent = `${unlocked.size}/${ACHIEVEMENTS.length}`;
+
+  // PRs
+  renderPRs(runs);
+
+  // Recent runs
+  const recent = runs.slice().reverse().slice(0,5);
+  const rEl = document.getElementById('recent-list');
+  rEl.innerHTML = recent.length ? recent.map(r=>renderRunItem(r)).join('') : `<div class="empty-state"><div class="empty-icon">🏃</div><p>No runs yet — head to Log Run to add your first!</p></div>`;
+}
+
+function toggleDayComplete(day) {
+  const completed = store.completed();
+  const key = monday(today()).toISOString().slice(0,10);
+  if (!completed[key]) completed[key] = [];
+  const idx = completed[key].indexOf(day);
+  if (idx >= 0) completed[key].splice(idx, 1);
+  else { completed[key].push(day); celebrate(); }
+  store.saveCompleted(completed);
+  renderDash();
+}
+
+function renderRunItem(r, withActions = false, idx = null) {
+  const pace = calcPace(r.dist, r);
+  const dur = fmtDuration(r);
+  const effort = r.effort ? `<span class="run-effort">${EFFORT_EMOJI[r.effort]||''}</span>` : '';
+  return `<div class="run-item">
+    <div style="min-width:0">
+      <div class="run-date-text">${fmtFull(r.date)}</div>
+      <div class="run-dist-text">${parseFloat(r.dist).toFixed(1)} <span>km</span><span class="run-badge ${TYPE_BADGE[r.type]||'badge-other'}">${r.type}</span>${effort}</div>
+      <div class="run-meta-text">${dur||'—'}${pace?' · '+pace:''}</div>
+      ${r.notes?`<div class="run-notes-text">${r.notes}</div>`:''}
+    </div>
+    ${withActions ? `<div class="run-actions">
+      <button class="btn-icon edit" onclick="editRun(${idx})" title="Edit">✏️</button>
+      <button class="btn-icon del" onclick="delRun(${idx})" title="Delete">🗑️</button>
+    </div>` : ''}
+  </div>`;
+}
+
+function renderPRs(runs) {
+  const el = document.getElementById('pr-grid');
+  if (!runs.length) {
+    el.innerHTML = `<div style="grid-column:1/-1" class="empty-state"><p>Log your runs to unlock personal records</p></div>`;
+    return;
+  }
+  const longest = runs.reduce((max,r)=>parseFloat(r.dist)>parseFloat(max.dist)?r:max, runs[0]);
+  const fastestPace = runs.filter(r=>getRunMins(r)&&parseFloat(r.dist)>=3).reduce((b,r)=>{
+    const p = calcPaceSec(r.dist, r);
+    if (!p) return b;
+    if (!b || p < b.p) return {p, r};
+    return b;
+  }, null);
+  const bestWeek = (() => {
+    const weekTotals = {};
+    runs.forEach(r => {
+      const k = monday(new Date(r.date)).toISOString().slice(0,10);
+      weekTotals[k] = (weekTotals[k] || 0) + parseFloat(r.dist);
+    });
+    const best = Object.entries(weekTotals).sort((a,b)=>b[1]-a[1])[0];
+    return best ? {km: best[1], date: best[0]} : null;
+  })();
+  const totalKm = runs.reduce((s,r)=>s+parseFloat(r.dist),0);
+
+  el.innerHTML = `
+    <div class="pr-item"><div class="pr-label">Longest Run</div><div class="pr-val">${parseFloat(longest.dist).toFixed(1)} km</div><div class="pr-sub">${fmtShort(longest.date)}</div></div>
+    <div class="pr-item"><div class="pr-label">Fastest Pace</div><div class="pr-val">${fastestPace?fmtPaceFromSec(fastestPace.p)+'/km':'—'}</div><div class="pr-sub">${fastestPace?parseFloat(fastestPace.r.dist).toFixed(1)+' km · '+fmtShort(fastestPace.r.date):'Log a timed run'}</div></div>
+    <div class="pr-item"><div class="pr-label">Best Week</div><div class="pr-val">${bestWeek?bestWeek.km.toFixed(1)+' km':'—'}</div><div class="pr-sub">${bestWeek?'w/o '+fmtShort(bestWeek.date):'—'}</div></div>
+    <div class="pr-item"><div class="pr-label">Total Distance</div><div class="pr-val">${totalKm.toFixed(1)} km</div><div class="pr-sub">${runs.length} runs</div></div>
+  `;
+}
+
+// ── DETAILED WORKOUTS ──────────────────────────────────────
+function getDetailedWorkouts(week) {
+  const {total, long, phase} = week;
+  if (total === 0) {
+    return ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>({day, type:'rest', desc:'Complete rest', detail:'No running. Rest completely. Ice the Achilles 15 mins, 3× daily if sore. Gentle walking is fine.'}));
+  }
+  const rem = total - long;
+  const tue = Math.max(3, Math.round(rem*.22));
+  const wed = Math.max(3, Math.round(rem*.28));
+  const thu = Math.max(3, Math.round(rem*.19));
+  const sat = Math.max(3, Math.round(rem*.31));
+
+  if (phase === 'base') return [
+    {day:'Mon', type:'rest',   desc:'Rest',                        detail:'Full rest. Foam roll, stretch, and sleep well.'},
+    {day:'Tue', type:'easy',   desc:`Easy run — ${tue} km`,        detail:`Run at a fully conversational pace. Zone 2 effort (60–70% max HR). Focus on relaxed shoulders and a light foot strike.`},
+    {day:'Wed', type:'easy',   desc:`Easy run — ${wed} km`,        detail:`Same easy effort as Tuesday. A good day to explore a new route. Keep it comfortable throughout.`},
+    {day:'Thu', type:'easy',   desc:`Easy run — ${thu} km`,        detail:`Short and easy. Legs may feel heavy mid-week — keep the pace honest.`},
+    {day:'Fri', type:'rest',   desc:'Rest / Cross-train',          detail:'Rest, or 30–45 mins low-impact cross-training: swimming, cycling, or yoga.'},
+    {day:'Sat', type:'medium', desc:`Medium run — ${sat} km`,      detail:`A bit more purposeful than easy days but still comfortable. Slightly steady effort.`},
+    {day:'Sun', type:'long',   desc:`Long run — ${long} km`,       detail:`Your most important session. Start very easy and stay easy. Fuel every 45 mins. Walk breaks are fine.`},
+  ];
+
+  if (phase === 'build') {
+    const tempoBlock = Math.max(3, wed - 4);
+    return [
+      {day:'Mon', type:'rest',   desc:'Rest',                       detail:'Full rest. Recovery is training too.'},
+      {day:'Tue', type:'easy',   desc:`Easy run — ${tue} km`,       detail:'Zone 2 — easy and relaxed. Wake the legs up before tomorrow\'s tempo.'},
+      {day:'Wed', type:'tempo',  desc:`Tempo run — ${wed} km`,      detail:`Warm up 2 km easy. Then ${tempoBlock} km at tempo pace — comfortably hard, ~10k race effort. Cool down 2 km easy.`},
+      {day:'Thu', type:'easy',   desc:`Recovery run — ${thu} km`,   detail:'Very easy after yesterday\'s tempo. Active recovery only.'},
+      {day:'Fri', type:'rest',   desc:'Rest / Cross-train',         detail:'Rest or easy cross-training. No hard efforts.'},
+      {day:'Sat', type:'medium', desc:`Steady run — ${sat} km`,     detail:`Comfortable-to-moderate effort. Try a few km at marathon pace in the middle.`},
+      {day:'Sun', type:'long',   desc:`Long run — ${long} km`,      detail:'Easy throughout. Practise your race nutrition strategy.'},
+    ];
+  }
+
+  if (phase === 'peak') {
+    const reps = long >= 32 ? 8 : 6;
+    return [
+      {day:'Mon', type:'rest',     desc:'Rest',                          detail:'Full rest. Peak training — recovery is critical. Prioritise sleep.'},
+      {day:'Tue', type:'easy',     desc:`Easy run — ${tue} km`,          detail:'Easy zone 2. Keep it genuinely easy.'},
+      {day:'Wed', type:'interval', desc:`Intervals — ${wed} km`,         detail:`Warm up 2 km easy. ${reps}×1 km at 5k–10k effort with 90 sec recovery between. Cool down 2 km. Even splits.`},
+      {day:'Thu', type:'easy',     desc:`Recovery run — ${thu} km`,      detail:'Very easy — zone 1 only. Just keep the legs moving.'},
+      {day:'Fri', type:'rest',     desc:'Rest',                          detail:'Full rest. Eat well, hydrate.'},
+      {day:'Sat', type:'medium',   desc:`Marathon pace run — ${sat} km`, detail:`Warm up 2 km easy. ${Math.max(2, sat-4)} km at marathon pace. Cool down 2 km.`},
+      {day:'Sun', type:'long',     desc:`Long run — ${long} km`,         detail:'Start easy, pick it up slightly in the last quarter if you feel strong. Practise full race nutrition.'},
+    ];
+  }
+
+  if (phase === 'taper') {
+    const tempoBlock = Math.max(2, wed - 4);
+    return [
+      {day:'Mon', type:'rest',   desc:'Rest',                           detail:'Taper begins. Restless or sluggish feelings are normal — trust the process.'},
+      {day:'Tue', type:'easy',   desc:`Easy run — ${tue} km`,           detail:'Easy and relaxed. Enjoy the reduced load.'},
+      {day:'Wed', type:'tempo',  desc:`Short tempo — ${wed} km`,        detail:`Warm up 2 km. ${tempoBlock} km at tempo. Cool down 2 km. Keeps legs sharp.`},
+      {day:'Thu', type:'easy',   desc:`Easy run — ${thu} km`,           detail:'Short and easy. Legs starting to feel fresher.'},
+      {day:'Fri', type:'rest',   desc:'Rest',                           detail:'Rest. Glycogen storage and recovery time.'},
+      {day:'Sat', type:'medium', desc:`Easy-steady run — ${sat} km`,    detail:'Comfortable pace. Save it for race day.'},
+      {day:'Sun', type:'long',   desc:`Moderate long run — ${long} km`, detail:'Shorter than peak — intentional. Run easy and enjoy.'},
+    ];
+  }
+
+  if (phase === 'race') return [
+    {day:'Mon', type:'rest',   desc:'Rest',                          detail:'Complete rest. Carb loading begins — pasta, rice, bread, oats. Hydrate.'},
+    {day:'Tue', type:'easy',   desc:'Easy shakeout — 5 km',          detail:'Very easy 5 km. Resist the temptation to push.'},
+    {day:'Wed', type:'easy',   desc:'Shakeout + strides — 3 km',    detail:'3 km easy + 4×100 m strides at race pace. Sharp but not tiring.'},
+    {day:'Thu', type:'rest',   desc:'Rest',                          detail:'Lay out kit. Check Manchester weather. Pin your bib.'},
+    {day:'Fri', type:'easy',   desc:'Final shakeout — 3 km',         detail:'3 km very easy. No more running until the start line.'},
+    {day:'Sat', type:'rest',   desc:'Rest — kit prep & early night', detail:'Prepare everything. Familiar carb-heavy dinner. Early night.'},
+    {day:'Sun', type:'race',   desc:'🏁 RACE DAY — 42.2 km',        detail:'Manchester Marathon! Start conservative — first 10 km slower than feels right. Take gels early. Trust your training. Enjoy it.'},
+  ];
+
+  const eKm = Math.round(total * 0.25);
+  return [
+    {day:'Mon', type:'rest',   desc:'Rest',                            detail:'Recovery week — full rest day.'},
+    {day:'Tue', type:'easy',   desc:`Easy run — ${eKm} km`,            detail:'Very easy effort.'},
+    {day:'Wed', type:'easy',   desc:`Easy run — ${Math.round(total*.18)} km`, detail:'Easy pace, no pressure.'},
+    {day:'Thu', type:'rest',   desc:'Rest / Cross-train',              detail:'Rest or light cross-training.'},
+    {day:'Fri', type:'rest',   desc:'Rest',                            detail:'Rest.'},
+    {day:'Sat', type:'easy',   desc:`Easy run — ${eKm} km`,            detail:'Easy and relaxed.'},
+    {day:'Sun', type:'long',   desc:`Long run — ${long} km`,           detail:'Shorter than normal — comfortable throughout.'},
+  ];
+}
+
+function toggleWeek(i) {
+  const detail = document.getElementById(`detail-${i}`);
+  const row = document.getElementById(`wrow-${i}`);
+  if (!detail) return;
+  const isOpen = detail.classList.contains('open');
+  document.querySelectorAll('.week-detail.open').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.week-row.expanded').forEach(r => r.classList.remove('expanded'));
+  if (!isOpen) {
+    detail.classList.add('open');
+    row.classList.add('expanded');
+    row.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+// ── RENDER: PLAN ───────────────────────────────────────────
+function renderPlan() {
+  const todayMon = monday(today());
+  let html = ''; let lastMainPhase = '';
+  const groupHeaders = {base:'🔵 Base Building Phase',build:'🟣 Marathon Training',peak:'🟡 Peak Training',taper:'🩵 Taper',race:'🔴 Race Week'};
+  FULL_PLAN.forEach((w, i) => {
+    const wMon = monday(w.weekStart);
+    const isCurrent = wMon.getTime() === todayMon.getTime();
+    const isPast = wMon < todayMon;
+    if (w.phase !== 'recovery' && w.phase !== lastMainPhase) {
+      lastMainPhase = w.phase;
+      html += `<div class="phase-group-header">${groupHeaders[w.phase]||w.phase}</div>`;
+    }
+    const workouts = getDetailedWorkouts(w);
+    const detailRows = workouts.map(d => `
+      <div class="wday-row">
+        <div class="wday-name">${d.day}</div>
+        <div><span class="wday-tag ${d.type}">${d.type}</span></div>
+        <div><div class="wday-desc">${d.desc}</div><div class="wday-detail-text">${d.detail}</div></div>
+      </div>`).join('');
+    html += `
+      <div class="week-row phase-${w.phase} ${isCurrent?'current':''} ${isPast?'past':''}" id="wrow-${i}" onclick="toggleWeek(${i})">
+        <div class="week-num-col">${isPast?'✓':`W${i+1}`}</div>
+        <div class="week-info">
+          <div class="week-phase-tag ${w.phase}">${isCurrent?'<span class="now-dot"></span>NOW · ':''}${w.note}</div>
+          <div class="week-dates-text">${fmtRange(w.weekStart)}</div>
+          ${w.long?`<div class="week-long-text">Long run: ${w.long===42.2?'42.2 km — MARATHON 🏁':w.long+' km'}</div>`:''}
+        </div>
+        <div style="display:flex;align-items:center;gap:4px">
+          <div class="week-total-km">${w.total} <span>km</span></div>
+          <span class="week-chevron">▼</span>
+        </div>
+      </div>
+      <div class="week-detail" id="detail-${i}">${detailRows}</div>`;
+  });
+  const el = document.getElementById('plan-list');
+  el.innerHTML = html;
+  setTimeout(() => {
+    const cur = el.querySelector('.week-row.current');
+    if (cur) cur.scrollIntoView({behavior:'smooth',block:'center'});
+  }, 150);
+}
+
+// ── RENDER: HISTORY ────────────────────────────────────────
+function renderHistory() {
+  const runs = store.runs().slice().reverse();
+  const el = document.getElementById('history-list');
+  el.innerHTML = runs.length ? runs.map((r,i)=>{
+    const origIdx = store.runs().length - 1 - i;
+    return renderRunItem(r, true, origIdx);
+  }).join('') : `<div class="empty-state"><div class="empty-icon">📝</div><p>No runs logged yet</p></div>`;
+}
+
+// ── RENDER: STATS ──────────────────────────────────────────
+let charts = {};
+function renderStats() {
+  const runs = store.runs();
+  const totalKm = runs.reduce((s,r)=>s+parseFloat(r.dist),0);
+  const longest = runs.length ? Math.max(...runs.map(r=>parseFloat(r.dist))) : 0;
+  const firstRun = runs.length ? new Date(Math.min(...runs.map(r=>new Date(r.date)))) : today();
+  const weeksSince = Math.max(1, Math.ceil((today()-firstRun)/(7*86400000)));
+  animateNumber(document.getElementById('st-total'), totalKm, {decimals:1});
+  animateNumber(document.getElementById('st-runs'), runs.length);
+  animateNumber(document.getElementById('st-avg'), totalKm/weeksSince, {decimals:1});
+  animateNumber(document.getElementById('st-longest'), longest, {decimals:1});
+
+  const weeks = [];
+  for (let i = 11; i >= 0; i--) {
+    const m = monday(today()); m.setDate(m.getDate() - i*7);
+    const sun = new Date(m); sun.setDate(sun.getDate()+6);
+    const km = runs.filter(r=>{const d=new Date(r.date);return d>=m&&d<=sun;}).reduce((s,r)=>s+parseFloat(r.dist),0);
+    const planWk = FULL_PLAN.find(w=>monday(w.weekStart).getTime()===m.getTime());
+    weeks.push({label:fmtShort(m), km:parseFloat(km.toFixed(1)), target:planWk?planWk.total:null});
+  }
+  if (charts.weekly) charts.weekly.destroy();
+  const wkCtx = document.getElementById('chart-weekly').getContext('2d');
+  const wkGrad = wkCtx.createLinearGradient(0, 0, 0, 230);
+  wkGrad.addColorStop(0, 'rgba(37,99,235,.95)');
+  wkGrad.addColorStop(1, 'rgba(59,130,246,.55)');
+  charts.weekly = new Chart(wkCtx, {
+    type:'bar',
+    data:{labels:weeks.map(w=>w.label),datasets:[
+      {label:'Logged km',data:weeks.map(w=>w.km),backgroundColor:wkGrad,borderRadius:8,borderSkipped:false},
+      {label:'Target km',data:weeks.map(w=>w.target),type:'line',borderColor:'#d97706',backgroundColor:'transparent',borderWidth:2.5,borderDash:[5,4],pointRadius:3,pointBackgroundColor:'#d97706',tension:.35}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#475569',font:{size:11,weight:'600'}}}},
+      scales:{x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,27,75,.05)'}},y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,27,75,.07)'},beginAtZero:true}}
+    }
+  });
+
+  const sorted = runs.slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  let cum = 0;
+  const cumLabels = sorted.map(r=>fmtShort(r.date));
+  const cumData = sorted.map(r=>{cum+=parseFloat(r.dist);return parseFloat(cum.toFixed(1));});
+  if (charts.cumul) charts.cumul.destroy();
+  const cumCtx = document.getElementById('chart-cumul').getContext('2d');
+  const cumGrad = cumCtx.createLinearGradient(0, 0, 0, 230);
+  cumGrad.addColorStop(0, 'rgba(37,99,235,.32)');
+  cumGrad.addColorStop(1, 'rgba(37,99,235,.02)');
+  charts.cumul = new Chart(cumCtx, {
+    type:'line',
+    data:{labels:cumLabels,datasets:[{label:'Total km',data:cumData,borderColor:'#2563eb',backgroundColor:cumGrad,fill:true,tension:.35,pointRadius:2,pointBackgroundColor:'#d97706',borderWidth:2.5}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#475569',font:{size:11,weight:'600'}}}},
+      scales:{x:{ticks:{color:'#64748b',font:{size:10},maxTicksLimit:8},grid:{color:'rgba(30,27,75,.05)'}},y:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'rgba(30,27,75,.07)'},beginAtZero:true}}
+    }
+  });
+
+  const typeCounts = {};
+  runs.forEach(r=>{typeCounts[r.type]=(typeCounts[r.type]||0)+1;});
+  if (charts.type) charts.type.destroy();
+  if (Object.keys(typeCounts).length) {
+    charts.type = new Chart(document.getElementById('chart-type'), {
+      type:'doughnut',
+      data:{labels:Object.keys(typeCounts),datasets:[{data:Object.values(typeCounts),backgroundColor:['#2563eb','#d97706','#7c3aed','#059669','#dc2626','#0891b2'],borderWidth:3,borderColor:'#ffffff'}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'right',labels:{color:'#475569',font:{size:11,weight:'600'},padding:12}}}}
+    });
+  }
+}
+
+// ── ACTIONS ────────────────────────────────────────────────
+function delRun(idx) {
+  if (!confirm('Delete this run?')) return;
+  const runs = store.runs(); runs.splice(idx,1); store.saveRuns(runs);
+  renderAll(); showToast('Run deleted', 'warn');
+}
+
+let editingEffort = null;
+function editRun(idx) {
+  const r = store.runs()[idx];
+  if (!r) return;
+  document.getElementById('edit-idx').value = idx;
+  document.getElementById('edit-date').value = r.date;
+  document.getElementById('edit-dist').value = r.dist;
+  const mins = getRunMins(r) || 0;
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins % 60);
+  document.getElementById('edit-dur-h').value = h || '';
+  document.getElementById('edit-dur-m').value = m || '';
+  document.getElementById('edit-type').value = r.type || 'easy';
+  document.getElementById('edit-notes').value = r.notes || '';
+  editingEffort = r.effort || null;
+  document.querySelectorAll('#edit-effort-picker .effort-btn').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.effort) === editingEffort);
+  });
+  openModal('edit-modal');
+}
+
+function saveEditedRun() {
+  const idx = parseInt(document.getElementById('edit-idx').value);
+  const runs = store.runs();
+  if (!runs[idx]) return;
+  const h = parseFloat(document.getElementById('edit-dur-h').value || '0');
+  const m = parseFloat(document.getElementById('edit-dur-m').value || '0');
+  const totalMins = h * 60 + m;
+  const dist = parseFloat(document.getElementById('edit-dist').value);
+  if (!dist || dist <= 0) { showToast('Distance is required', 'warn'); return; }
+  runs[idx] = {
+    date: document.getElementById('edit-date').value,
+    dist: dist,
+    durMin: totalMins > 0 ? totalMins : null,
+    type: document.getElementById('edit-type').value,
+    notes: document.getElementById('edit-notes').value,
+    effort: editingEffort,
+  };
+  // Drop legacy `dur` field if present
+  delete runs[idx].dur;
+  store.saveRuns(runs);
+  closeModal('edit-modal');
+  renderAll();
+  showToast('Run updated! ✏️');
+}
+
+// Effort picker for edit modal
+document.querySelectorAll('#edit-effort-picker .effort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#edit-effort-picker .effort-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    editingEffort = parseInt(btn.dataset.effort);
+  });
+});
+function showToast(msg, type) {
+  const t = document.getElementById('toast'); t.textContent = msg;
+  t.className = type === 'warn' ? 'show warn' : 'show';
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ── MODALS ─────────────────────────────────────────────────
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'goal-modal') {
+    const g = store.goal();
+    if (g) {
+      document.getElementById('goal-h').value = g.h;
+      document.getElementById('goal-m').value = g.m;
+    }
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => {
+  if (e.target === o) o.classList.remove('open');
+}));
+
+function saveGoal() {
+  const h = parseInt(document.getElementById('goal-h').value || '0');
+  const m = parseInt(document.getElementById('goal-m').value || '0');
+  if (h < 2 || h > 6) { showToast('Goal must be 2–6 hours', 'warn'); return; }
+  store.saveGoal({h, m});
+  closeModal('goal-modal');
+  renderGoal();
+  showToast('Goal saved! 🎯');
+  celebrate();
+}
+function clearGoal() {
+  store.saveGoal(null);
+  localStorage.removeItem('mcr27_goal');
+  closeModal('goal-modal');
+  renderGoal();
+}
+
+// ── DATA EXPORT/IMPORT ─────────────────────────────────────
+function exportData() {
+  const data = {runs: store.runs(), goal: store.goal(), achievements: store.achievements(), completed: store.completed(), exportedAt: new Date().toISOString()};
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `manchester-marathon-${new Date().toISOString().slice(0,10)}.json`;
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Data exported');
+}
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.runs) store.saveRuns(data.runs);
+      if (data.goal) store.saveGoal(data.goal);
+      if (data.achievements) store.saveAchievements(data.achievements);
+      if (data.completed) store.saveCompleted(data.completed);
+      closeModal('settings-modal');
+      renderAll(); showToast('Data imported! 🎉');
+    } catch (err) { showToast('Import failed', 'warn'); }
+  };
+  reader.readAsText(file);
+}
+function resetData() {
+  if (!confirm('Delete ALL data — runs, achievements, goals? This cannot be undone.')) return;
+  ['mcr27_runs','mcr27_goal','mcr27_ach','mcr27_done'].forEach(k=>localStorage.removeItem(k));
+  closeModal('settings-modal');
+  renderAll(); showToast('All data reset', 'warn');
+}
+function clearPre2026Runs() {
+  const runs = store.runs();
+  const cutoff = new Date('2026-01-01');
+  const kept = runs.filter(r => new Date(r.date) >= cutoff);
+  const removed = runs.length - kept.length;
+  if (!removed) { showToast('No pre-2026 runs found'); return; }
+  if (!confirm(`Remove ${removed} run${removed===1?'':'s'} from before 2026? This cannot be undone.`)) return;
+  store.saveRuns(kept);
+  closeModal('settings-modal');
+  renderAll(); showToast(`Removed ${removed} pre-2026 run${removed===1?'':'s'}`, 'warn');
+}
+
+// ── TABS ───────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.querySelector(`nav button[onclick="switchTab('${tab}')"]`).classList.add('active');
+  if (tab==='plan') renderPlan();
+  if (tab==='log') renderHistory();
+  if (tab==='stats') renderStats();
+}
+
+// ── EFFORT PICKER ──────────────────────────────────────────
+let selectedEffort = null;
+document.querySelectorAll('.effort-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.effort-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedEffort = parseInt(btn.dataset.effort);
+  });
+});
+
+// ── FORM ───────────────────────────────────────────────────
+document.getElementById('run-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const h = parseFloat(document.getElementById('f-dur-h').value || '0');
+  const m = parseFloat(document.getElementById('f-dur-m').value || '0');
+  const totalMins = h * 60 + m;
+  const runs = store.runs();
+  runs.push({
+    date: document.getElementById('f-date').value,
+    dist: document.getElementById('f-dist').value,
+    durMin: totalMins > 0 ? totalMins : null,
+    type: document.getElementById('f-type').value,
+    notes:document.getElementById('f-notes').value,
+    effort: selectedEffort,
+  });
+  store.saveRuns(runs);
+  this.reset();
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.querySelectorAll('.effort-btn').forEach(b=>b.classList.remove('selected'));
+  selectedEffort = null;
+
+  const newAch = checkAchievements();
+  if (newAch.length) {
+    celebrate('big');
+    setTimeout(()=>showToast(`🏆 Unlocked: ${newAch.map(a=>a.name).join(', ')}!`), 400);
+  } else {
+    celebrate();
+    showToast('Run saved! 🎉');
+  }
+  renderAll();
+});
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+
+// ── STRAVA SYNC ────────────────────────────────────────────
+const stravaStore = {
+  get: () => { try { return JSON.parse(localStorage.getItem('mcr27_strava') || 'null'); } catch { return null; } },
+  set: s => localStorage.setItem('mcr27_strava', JSON.stringify(s)),
+  clear: () => localStorage.removeItem('mcr27_strava'),
+};
+
+function stravaShowPanel(name) {
+  document.querySelectorAll('.strava-tab').forEach(b => b.classList.toggle('active', b.textContent.toLowerCase().includes(name === 'api' ? 'api' : 'csv')));
+  document.querySelectorAll('.strava-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`strava-panel-${name}`).classList.add('active');
+}
+
+function stravaTypeFromActivity(a) {
+  // Strava workout_type for runs: 0/null=default, 1=race, 2=long, 3=workout
+  if (a.workout_type === 1) return 'race';
+  if (a.workout_type === 2) return 'long';
+  if (a.workout_type === 3) return 'tempo';
+  return 'easy';
+}
+
+function stravaTypeFromCsv(name, workoutType) {
+  const wt = parseInt(workoutType);
+  if (wt === 1) return 'race';
+  if (wt === 2) return 'long';
+  if (wt === 3) return 'tempo';
+  const n = (name || '').toLowerCase();
+  if (n.includes('long')) return 'long';
+  if (n.includes('tempo') || n.includes('threshold')) return 'tempo';
+  if (n.includes('interval') || n.includes('rep')) return 'interval';
+  if (n.includes('race') || n.includes('parkrun')) return 'race';
+  return 'easy';
+}
+
+function mergeRuns(incoming) {
+  const existing = store.runs();
+  const byExt = new Set(existing.filter(r => r.extId).map(r => r.extId));
+  let added = 0, skipped = 0;
+  for (const r of incoming) {
+    if (r.extId && byExt.has(r.extId)) { skipped++; continue; }
+    existing.push(r);
+    if (r.extId) byExt.add(r.extId);
+    added++;
+  }
+  existing.sort((a,b) => (a.date < b.date ? 1 : -1));
+  store.saveRuns(existing);
+  return { added, skipped };
+}
+
+function stravaSetMsg(text, kind) {
+  const m = document.getElementById('strava-api-msg');
+  if (!m) return;
+  m.textContent = text;
+  m.style.color = kind === 'err' ? 'var(--danger)' : kind === 'ok' ? 'var(--success)' : 'var(--muted)';
+}
+
+function stravaStartAuth() {
+  const cid = document.getElementById('strava-client-id').value.trim();
+  const cs = document.getElementById('strava-client-secret').value.trim();
+  if (!cid || !cs) { stravaSetMsg('Enter Client ID and Client Secret.', 'err'); return; }
+  // Hold creds in a temp object until OAuth completes
+  window._stravaPending = { clientId: cid, clientSecret: cs };
+  const url = `https://www.strava.com/oauth/authorize?client_id=${encodeURIComponent(cid)}&response_type=code&redirect_uri=http://localhost&approval_prompt=force&scope=activity:read_all`;
+  window.open(url, '_blank', 'noopener');
+  document.getElementById('strava-auth-step2').style.display = 'block';
+  stravaSetMsg('A Strava tab opened. Click Authorize, then paste the redirected URL below.', 'muted');
+}
+
+async function stravaCompleteAuth() {
+  const pending = window._stravaPending;
+  if (!pending) { stravaSetMsg('Click Authorize first.', 'err'); return; }
+  const url = document.getElementById('strava-redirect-url').value.trim();
+  const m = url.match(/[?&]code=([^&]+)/);
+  if (!m) { stravaSetMsg('That URL doesn\'t contain a code= parameter.', 'err'); return; }
+  const code = m[1];
+  stravaSetMsg('Exchanging code for token…');
+  try {
+    const resp = await fetch('https://www.strava.com/oauth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: pending.clientId,
+        client_secret: pending.clientSecret,
+        code: code,
+        grant_type: 'authorization_code',
+      }),
+    });
+    if (!resp.ok) throw new Error(`Token exchange failed (${resp.status})`);
+    const data = await resp.json();
+    stravaStore.set({
+      clientId: pending.clientId,
+      clientSecret: pending.clientSecret,
+      refreshToken: data.refresh_token,
+      accessToken: data.access_token,
+      expiresAt: data.expires_at,
+      athleteName: data.athlete ? `${data.athlete.firstname} ${data.athlete.lastname}` : null,
+    });
+    delete window._stravaPending;
+    stravaSetMsg('✓ Connected. Syncing runs…', 'ok');
+    renderStravaConnectedState();
+    await stravaAutoSync({ silent: false });
+  } catch (err) {
+    stravaSetMsg(err.message || 'Connect failed.', 'err');
+  }
+}
+
+async function stravaGetValidToken() {
+  const s = stravaStore.get();
+  if (!s || !s.refreshToken || !s.clientId || !s.clientSecret) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (s.accessToken && s.expiresAt && s.expiresAt > now + 60) return s.accessToken;
+  const resp = await fetch('https://www.strava.com/oauth/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: s.clientId,
+      client_secret: s.clientSecret,
+      refresh_token: s.refreshToken,
+      grant_type: 'refresh_token',
+    }),
+  });
+  if (!resp.ok) throw new Error('Token refresh failed — Strava credentials may have changed.');
+  const data = await resp.json();
+  stravaStore.set({
+    ...s,
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    expiresAt: data.expires_at,
+  });
+  return data.access_token;
+}
+
+async function stravaAutoSync({ silent = true } = {}) {
+  const s = stravaStore.get();
+  if (!s || !s.refreshToken) return;
+  try {
+    const token = await stravaGetValidToken();
+    if (!token) return;
+    // Fetch since 2 days before last sync (buffer for late uploads / time-zone edges)
+    const lastTs = s.lastSync ? Math.floor(new Date(s.lastSync).getTime() / 1000) - 2 * 86400 : 0;
+    const all = [];
+    for (let page = 1; page <= 5; page++) {
+      const url = `https://www.strava.com/api/v3/athlete/activities?per_page=200&page=${page}${lastTs ? `&after=${lastTs}` : ''}`;
+      const resp = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (!resp.ok) throw new Error(`Strava API error (${resp.status})`);
+      const batch = await resp.json();
+      all.push(...batch);
+      if (batch.length < 200) break;
+    }
+    const runs = all
+      .filter(a => a.type === 'Run' || a.sport_type === 'Run' || a.sport_type === 'TrailRun')
+      .map(a => ({
+        date: a.start_date_local.slice(0, 10),
+        dist: (a.distance / 1000).toFixed(2),
+        durMin: Math.round(a.moving_time / 60),
+        type: stravaTypeFromActivity(a),
+        notes: a.name || '',
+        effort: null,
+        source: 'strava',
+        extId: String(a.id),
+      }));
+    const { added } = mergeRuns(runs);
+    stravaStore.set({ ...stravaStore.get(), lastSync: new Date().toISOString() });
+    if (added > 0) {
+      if (!silent) celebrate('big'); else celebrate();
+      showToast(`🟧 ${added} new run${added === 1 ? '' : 's'} from Strava!`);
+      checkAchievements();
+    } else if (!silent) {
+      showToast('Strava up to date ✓');
+    }
+    renderAll();
+    renderStravaConnectedState();
+    stravaSetMsg(added > 0 ? `✓ Imported ${added} new run${added === 1 ? '' : 's'}.` : '✓ Already up to date.', 'ok');
+  } catch (err) {
+    if (!silent) showToast('Strava sync failed', 'warn');
+    stravaSetMsg(err.message || 'Sync failed.', 'err');
+    console.warn('[strava] sync error:', err);
+  }
+}
+
+function stravaDisconnect() {
+  if (!confirm('Disconnect Strava? Your imported runs stay, but auto-sync will stop.')) return;
+  stravaStore.clear();
+  delete window._stravaPending;
+  ['strava-client-id','strava-client-secret','strava-redirect-url'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  document.getElementById('strava-auth-step2').style.display = 'none';
+  stravaSetMsg('Disconnected.', 'muted');
+  renderStravaConnectedState();
+  renderStravaStatus();
+}
+
+function renderStravaConnectedState() {
+  const s = stravaStore.get();
+  const connected = !!(s && s.refreshToken);
+  const connEl = document.getElementById('strava-connected');
+  const setupEl = document.getElementById('strava-setup');
+  if (!connEl || !setupEl) return;
+  connEl.style.display = connected ? 'block' : 'none';
+  setupEl.style.display = connected ? 'none' : 'block';
+  if (connected) {
+    const detail = document.getElementById('strava-connected-detail');
+    const name = s.athleteName ? `as ${s.athleteName}` : '';
+    const last = s.lastSync ? new Date(s.lastSync).toLocaleString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'never';
+    const stravaRuns = store.runs().filter(r => r.source === 'strava').length;
+    detail.innerHTML = `${name} · ${stravaRuns} run${stravaRuns===1?'':'s'} synced · last sync ${last}`;
+  }
+}
+
+// CSV parser tolerant of quoted fields with commas/newlines
+function parseCsv(text) {
+  const rows = []; let row = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"' && text[i+1] === '"') { cur += '"'; i++; }
+      else if (c === '"') { inQ = false; }
+      else { cur += c; }
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+      else if (c === '\r') {}
+      else cur += c;
+    }
+  }
+  if (cur.length || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function stravaImportCsv(text) {
+  const msg = document.getElementById('strava-csv-msg');
+  try {
+    const rows = parseCsv(text);
+    if (!rows.length) throw new Error('Empty file');
+    const headers = rows[0].map(h => h.trim());
+    const idx = name => headers.findIndex(h => h.toLowerCase() === name.toLowerCase());
+    const iId = idx('Activity ID');
+    const iDate = idx('Activity Date');
+    const iName = idx('Activity Name');
+    const iType = idx('Activity Type');
+    const iDist = idx('Distance');
+    const iMoving = idx('Moving Time');
+    const iWorkout = idx('Activity Private Note') >= 0 ? -1 : idx('Workout Type'); // bulk CSV varies
+    if (iDate < 0 || iType < 0 || iDist < 0) throw new Error('CSV missing expected columns (Activity Date / Type / Distance).');
+    const runs = [];
+    for (let r = 1; r < rows.length; r++) {
+      const row = rows[r]; if (!row || row.length < 3) continue;
+      if ((row[iType] || '').trim() !== 'Run') continue;
+      const dateStr = row[iDate];
+      const d = new Date(dateStr);
+      if (isNaN(d)) continue;
+      const date = d.toISOString().slice(0, 10);
+      const distRaw = parseFloat(row[iDist]);
+      if (!distRaw || isNaN(distRaw)) continue;
+      // Strava bulk CSV "Distance" is in km
+      const dist = distRaw.toFixed(2);
+      const movingSec = iMoving >= 0 ? parseFloat(row[iMoving]) : NaN;
+      const durMin = isNaN(movingSec) ? null : Math.round(movingSec / 60);
+      const wt = iWorkout >= 0 ? row[iWorkout] : '';
+      runs.push({
+        date, dist, durMin,
+        type: stravaTypeFromCsv(row[iName], wt),
+        notes: row[iName] || '',
+        effort: null,
+        source: 'strava',
+        extId: iId >= 0 ? String(row[iId]).trim() : `csv-${date}-${dist}`,
+      });
+    }
+    if (!runs.length) throw new Error('No Run-type activities found in CSV.');
+    const { added, skipped } = mergeRuns(runs);
+    msg.style.color = 'var(--success)';
+    msg.textContent = `✓ Imported ${added} new run${added===1?'':'s'} (${skipped} duplicates skipped).`;
+    stravaStore.set({ ...(stravaStore.get() || {}), lastSync: new Date().toISOString() });
+    if (added) { celebrate('big'); checkAchievements(); }
+    renderAll(); renderStravaStatus();
+  } catch (err) {
+    msg.style.color = 'var(--danger)';
+    msg.textContent = err.message || 'Import failed.';
+  }
+}
+
+function renderStravaStatus() {
+  const s = stravaStore.get();
+  const status = document.getElementById('strava-status');
+  const pill = document.getElementById('strava-status-pill');
+  if (!s || !s.refreshToken) {
+    status.innerHTML = 'Not connected — set up auto-sync in seconds.';
+    pill.textContent = '';
+    return;
+  }
+  const stravaRuns = store.runs().filter(r => r.source === 'strava').length;
+  const last = s.lastSync ? new Date(s.lastSync).toLocaleString('en-GB', {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : 'never';
+  status.innerHTML = `<strong>${stravaRuns}</strong> run${stravaRuns===1?'':'s'} synced · last sync ${last}`;
+  pill.textContent = '🟢 Auto-sync on';
+}
+
+// Wire up CSV dropzone + token persistence on init
+(function initStrava() {
+  const dz = document.getElementById('strava-dropzone');
+  const fi = document.getElementById('strava-csv-file');
+  if (!dz || !fi) return;
+  fi.addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => stravaImportCsv(ev.target.result);
+    reader.readAsText(f);
+  });
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('drag'); }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
+  dz.addEventListener('drop', e => {
+    const f = e.dataTransfer.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => stravaImportCsv(ev.target.result);
+    reader.readAsText(f);
+  });
+  renderStravaConnectedState();
+})();
+
+// ── INIT ───────────────────────────────────────────────────
+function renderAll() { checkAchievements(); renderDash(); renderGoal(); renderHistory(); renderStravaStatus(); }
+renderAll();
+setInterval(tickCountdown, 1000);
+
+// Auto-sync Strava on page load if connected
+setTimeout(() => stravaAutoSync({ silent: true }), 600);
+
+// ── PWA — install prompt + offline service worker ─────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW registration failed', err));
+  });
+}
+let deferredInstall = null;
+const installBtn = document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  installBtn.style.display = 'flex';
+});
+installBtn.addEventListener('click', async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice;
+    if (outcome === 'accepted') { showToast('Installed — open it from your home screen 🏃'); installBtn.style.display = 'none'; }
+    deferredInstall = null;
+  } else {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    alert(isIOS
+      ? 'To install on iPhone: tap the Share button in Safari, then "Add to Home Screen".'
+      : 'To install: open your browser menu and choose "Install app" or "Add to Home Screen".');
+  }
+});
+window.addEventListener('appinstalled', () => { installBtn.style.display = 'none'; deferredInstall = null; });
+const mIsStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+const mIsIOSSafari = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+if (mIsIOSSafari && !mIsStandalone) installBtn.style.display = 'flex';
+</script>
+</body>
+</html>
